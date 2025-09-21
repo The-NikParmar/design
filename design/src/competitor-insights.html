@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Competitor Insights - Lubi AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#e6f3ff', 100: '#cce7ff', 200: '#99cfff', 300: '#66b7ff',
+                            400: '#339fff', 500: '#008dd2', 600: '#0066a3', 700: '#004f7a',
+                            800: '#003352', 900: '#001729'
+                        }
+                    },
+                    fontFamily: { 'inter': ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; overflow-x: hidden; }
+        .main-content { overflow-y: auto; overflow-x: hidden; height: 100vh; padding-bottom: 80px; }
+        .threat-high { background-color: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .threat-medium { background-color: #fffbeb; color: #d97706; border: 1px solid #fed7aa; }
+        .threat-low { background-color: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .alert-high { background-color: #fef2f2; border-left: 4px solid #ef4444; }
+        .alert-medium { background-color: #fffbeb; border-left: 4px solid #f59e0b; }
+        .alert-low { background-color: #f0fdf4; border-left: 4px solid #22c55e; }
+        .price-gap-positive { color: #22c55e; }
+        .price-gap-negative { color: #ef4444; }
+        .price-gap-neutral { color: #6b7280; }
+        .drawer { position: fixed; top: 0; right: -500px; width: 500px; height: 100vh; background: white; box-shadow: -5px 0 15px rgba(0,0,0,0.1); transition: right 0.3s ease; z-index: 50; }
+        .drawer.open { right: 0; }
+        .map-container { background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%); border-radius: 12px; position: relative; overflow: hidden; }
+        .dealer-marker { position: absolute; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; cursor: pointer; transition: all 0.2s ease; }
+        .dealer-marker:hover { transform: scale(1.5); }
+        .hotspot-high { background-color: #ef4444; }
+        .hotspot-medium { background-color: #f59e0b; }
+        .hotspot-low { background-color: #22c55e; }
+        @media (max-width: 768px) { .main-content { margin-left: 0; } .drawer { width: 100%; right: -100%; } }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-sky-50 min-h-screen flex font-inter">
+    <!-- Sidebar -->
+    <aside class="flex flex-col justify-between bg-white border-r border-gray-200 min-w-[260px] max-w-[260px] h-screen fixed left-0 top-0 z-20 shadow-lg">
+        <div>
+            <div class="flex items-center justify-center px-2 py-4 border-b border-gray-200">
+                <img src="logo.png" alt="Lubi AI Logo" class="w-[160px]" />
+            </div>
+            <nav class="flex flex-col gap-2 mt-6 px-4">
+                <a href="dashboard-new.html" class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="index.html" class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-clipboard-list"></i> Check-ins
+                </a>
+                <a href="dealer-profile.html" class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-user-tie"></i> Dealer Profile
+                </a>
+                <a href="competitor-insights.html" class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-white bg-primary-500 transition">
+                    <i class="fa-solid fa-chart-bar"></i> Competitor Insights
+                </a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-3 px-6 py-6 border-t border-gray-200 bg-gray-50">
+            <div class="text-white w-11 h-11 rounded-full flex items-center justify-center font-semibold text-lg bg-gradient-to-br from-primary-500 to-primary-600">BM</div>
+            <div>
+                <div class="font-semibold text-gray-900">Branch Manager</div>
+                <div class="text-xs font-medium text-primary-500">Regional</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1 flex flex-col lg:ml-[260px]">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button class="lg:hidden text-gray-600 hover:text-gray-900">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div>
+                    <div class="text-2xl font-bold text-primary-500">Competitor Insights</div>
+                    <div class="text-gray-400 text-base mt-1">AI-powered competitor analysis and market threat assessment</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button class="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition">
+                    <i class="fa-solid fa-download mr-2"></i>Export Report
+                </button>
+            </div>
+        </header>
+
+        <!-- Global Filters -->
+        <div class="bg-white px-4 py-2 border-b border-gray-200 sticky top-0 z-30">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Date Range</label>
+                    <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                        <option>Last 30 Days</option>
+                        <option>Last 90 Days</option>
+                        <option>Last Quarter</option>
+                        <option>Custom Range</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Region</label>
+                    <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                        <option>All Regions</option>
+                        <option>North</option>
+                        <option>South</option>
+                        <option>East</option>
+                        <option>West</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Threat Level</label>
+                    <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                        <option>All Levels</option>
+                        <option>High Threat</option>
+                        <option>Medium Threat</option>
+                        <option>Low Threat</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Product Category</label>
+                    <select class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                        <option>All Products</option>
+                        <option>Cast Iron Submersible Pumps</option>
+                        <option>Engineering Plastic Submersible Pump</option>
+                        <option>Investment Cast Stainless Steel Submersible Pumps</option>
+                        <option>Stainless Steel Submersible Pumps</option>
+                        <option>Centrifugal Monoblock Pumpsets (MDH Series)</option>
+                        <option>High Speed Monoblock Pumps (LBH Series)</option>
+                        <option>Shallow Well Jet Pumps (MCJ Series)</option>
+                        <option>Self-Priming Pumps (SMSJ Series)</option>
+                        <option>Chemical Thermoplastic Centrifugal Pumps (LAC Series)</option>
+                        <option>Corrosion Resistant Thermoplastic Pumps (LN, LP Series)</option>
+                        <option>Drum Pumps (LDP Series)</option>
+                        <option>Drum and Tank Mixer (LDM Series)</option>
+                        <option>Immersible pumps (LIR Series)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Search Competitor</label>
+                    <input type="text" placeholder="Enter competitor name..." class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                </div>
+                <div class="flex items-end">
+                    <button class="w-full px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition">Apply Filters</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="flex-1 p-6 space-y-6">
+            <!-- AI Threat Alerts Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                                <i class="fa-solid fa-exclamation-triangle text-red-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">AI Threat Alerts</h3>
+                                <p class="text-sm text-gray-500">Real-time competitive intelligence</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select class="border border-gray-200 rounded-lg px-3 py-1 text-sm focus:ring-2 focus:ring-primary-100">
+                                <option>All Priorities</option>
+                                <option>High Priority</option>
+                                <option>Medium Priority</option>
+                                <option>Low Priority</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div id="alertsContainer" class="space-y-3">
+                        <!-- Alerts will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Grid -->
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <!-- Competitor Ranking Table -->
+                <div class="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                    <i class="fa-solid fa-trophy text-primary-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-900">Competitor Ranking</h3>
+                                    <p class="text-sm text-gray-500">Market share and threat analysis</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select class="border border-gray-200 rounded-lg px-3 py-1 text-sm focus:ring-2 focus:ring-primary-100">
+                                    <option>Sort by Market Share</option>
+                                    <option>Sort by Price Difference</option>
+                                    <option>Sort by Threat Level</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="border-b border-gray-200">
+                                        <th class="text-left py-3 px-4 font-semibold text-gray-700">Competitor</th>
+                                        <th class="text-left py-3 px-4 font-semibold text-gray-700">Market Share</th>
+                                        <th class="text-left py-3 px-4 font-semibold text-gray-700">Price Difference</th>
+                                        <th class="text-left py-3 px-4 font-semibold text-gray-700">Threat Level</th>
+                                        <th class="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="competitorTableBody">
+                                    <!-- Competitor rows will be populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hotspot Map -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="fa-solid fa-map-marker-alt text-green-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">Market Hotspots</h3>
+                                <p class="text-sm text-gray-500">Geographic competitor activity</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="map-container h-80 relative">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="text-center">
+                                    <i class="fa-solid fa-map text-4xl text-gray-300 mb-2"></i>
+                                    <p class="text-gray-500 text-sm">Interactive map view</p>
+                                    <p class="text-gray-400 text-xs">Hover over markers for details</p>
+                                </div>
+                            </div>
+                            <!-- Sample dealer markers -->
+                            <div class="dealer-marker hotspot-high" style="top: 20%; left: 30%;" title="Mumbai Central - 75% competitor share"></div>
+                            <div class="dealer-marker hotspot-medium" style="top: 40%; left: 60%;" title="Delhi North - 45% competitor share"></div>
+                            <div class="dealer-marker hotspot-low" style="top: 60%; left: 20%;" title="Bangalore South - 25% competitor share"></div>
+                        </div>
+                        <div class="mt-4 flex items-center justify-center gap-4 text-sm">
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                <span>Low Threat</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                <span>Medium Threat</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                                <span>High Threat</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricing Chart Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fa-solid fa-chart-line text-blue-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">Price Comparison Analysis</h3>
+                                <p class="text-sm text-gray-500">Track competitor pricing trends over time</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                                <option>Select Product</option>
+                                <option>Cast Iron Submersible Pumps</option>
+                                <option>Engineering Plastic Submersible Pump</option>
+                                <option>Investment Cast Stainless Steel Submersible Pumps</option>
+                                <option>Stainless Steel Submersible Pumps</option>
+                                <option>Centrifugal Monoblock Pumpsets (MDH Series)</option>
+                                <option>High Speed Monoblock Pumps (LBH Series)</option>
+                                <option>Shallow Well Jet Pumps (MCJ Series)</option>
+                                <option>Self-Priming Pumps (SMSJ Series)</option>
+                                <option>Chemical Thermoplastic Centrifugal Pumps (LAC Series)</option>
+                                <option>Corrosion Resistant Thermoplastic Pumps (LN, LP Series)</option>
+                                <option>Drum Pumps (LDP Series)</option>
+                                <option>Drum and Tank Mixer (LDM Series)</option>
+                                <option>Immersible pumps (LIR Series)</option>
+                            </select>
+                            <select class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-100">
+                                <option>Select Competitor</option>
+                                <option>Kirloskar Brothers Limited</option>
+                                <option>Crompton Greaves Consumer Electricals Ltd</option>
+                                <option>Shakti Pumps (India) Ltd</option>
+                                <option>Suguna Pumps Limited</option>
+                                <option>CRI Pumps Pvt. Ltd</option>
+                                <option>V‑Guard Industries Ltd</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div class="h-80">
+                        <canvas id="pricingChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Competitor Detail Drawer -->
+    <div id="competitorDrawer" class="drawer">
+        <div class="h-full flex flex-col">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xl font-semibold text-gray-900" id="drawerTitle">Competitor Details</h3>
+                    <button id="closeDrawer" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa-solid fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6">
+                <div id="drawerContent">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        const competitors = [
+            { name: "Kirloskar Brothers Limited", marketShare: 32.5, priceDifference: -180, priceDifferencePercent: -15.2, threatLevel: "High", products: ["Cast Iron Submersible Pumps", "Stainless Steel Submersible Pumps", "Centrifugal Monoblock Pumpsets (MDH Series)"], dealers: ["Mumbai Central", "Delhi North", "Chennai East", "Kolkata West"], shareChange: +6.8 },
+            { name: "Crompton Greaves Consumer Electricals Ltd", marketShare: 28.3, priceDifference: -120, priceDifferencePercent: -10.5, threatLevel: "High", products: ["Engineering Plastic Submersible Pump", "High Speed Monoblock Pumps (LBH Series)", "Shallow Well Jet Pumps (MCJ Series)"], dealers: ["Delhi North", "Bangalore South", "Hyderabad Central"], shareChange: +4.2 },
+            { name: "Shakti Pumps (India) Ltd", marketShare: 22.7, priceDifference: -95, priceDifferencePercent: -8.3, threatLevel: "Medium", products: ["Investment Cast Stainless Steel Submersible Pumps", "Self-Priming Pumps (SMSJ Series)"], dealers: ["Mumbai Central", "Pune West"], shareChange: +3.1 },
+            { name: "Suguna Pumps Limited", marketShare: 18.2, priceDifference: -60, priceDifferencePercent: -5.2, threatLevel: "Medium", products: ["Cast Iron Submersible Pumps", "Centrifugal Monoblock Pumpsets (MDH Series)"], dealers: ["Chennai East", "Coimbatore South"], shareChange: +1.8 },
+            { name: "CRI Pumps Pvt. Ltd", marketShare: 15.8, priceDifference: -140, priceDifferencePercent: -12.1, threatLevel: "High", products: ["Stainless Steel Submersible Pumps", "Chemical Thermoplastic Centrifugal Pumps (LAC Series)", "Corrosion Resistant Thermoplastic Pumps (LN, LP Series)"], dealers: ["Mumbai Central", "Ahmedabad North"], shareChange: +7.5 },
+            { name: "V‑Guard Industries Ltd", marketShare: 12.5, priceDifference: 25, priceDifferencePercent: 2.1, threatLevel: "Low", products: ["Drum Pumps (LDP Series)", "Drum and Tank Mixer (LDM Series)"], dealers: ["Bangalore South"], shareChange: -0.8 }
+        ];
+
+        const alerts = [
+            { priority: "High", competitor: "Kirloskar Brothers Limited", description: "gained +15% share in West region this month", timeframe: "2 hours ago", action: "Review pricing strategy for West region" },
+            { priority: "High", competitor: "CRI Pumps Pvt. Ltd", description: "undercut price by ₹200 for Cast Iron Submersible Pumps", timeframe: "4 hours ago", action: "Analyze competitive pricing for Cast Iron Submersible Pumps" },
+            { priority: "Medium", competitor: "Crompton Greaves Consumer Electricals Ltd", description: "entered new dealer network in East region", timeframe: "1 day ago", action: "Monitor dealer performance in East region" },
+            { priority: "High", competitor: "Shakti Pumps (India) Ltd", description: "launched new Investment Cast Stainless Steel Submersible Pumps", timeframe: "3 days ago", action: "Track premium segment performance" },
+            { priority: "Medium", competitor: "Suguna Pumps Limited", description: "increased marketing spend in South region", timeframe: "6 hours ago", action: "Review South region competitive landscape" },
+            { priority: "Low", competitor: "V‑Guard Industries Ltd", description: "expanded Drum Pumps product line", timeframe: "1 day ago", action: "Monitor Drum Pumps market share" }
+        ];
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            populateCompetitorTable();
+            populateAlerts();
+            initializePricingChart();
+            setupEventListeners();
+        });
+
+        function populateCompetitorTable() {
+            const tbody = document.getElementById('competitorTableBody');
+            tbody.innerHTML = '';
+
+            competitors.forEach(competitor => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-100 hover:bg-gray-50';
+                
+                const priceClass = competitor.priceDifference < 0 ? 'price-gap-negative' : 
+                                 competitor.priceDifference > 0 ? 'price-gap-positive' : 'price-gap-neutral';
+                
+                row.innerHTML = `
+                    <td class="py-4 px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-primary-100 rounded-lg flex items-center justify-center">
+                                <span class="text-primary-600 font-semibold text-sm">${competitor.name.charAt(0)}</span>
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-900">${competitor.name}</div>
+                                <div class="text-sm text-gray-500">${competitor.dealers.length} dealers</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-4">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-gray-900">${competitor.marketShare}%</span>
+                            <span class="text-sm ${competitor.shareChange > 0 ? 'text-green-600' : 'text-red-600'}">
+                                ${competitor.shareChange > 0 ? '+' : ''}${competitor.shareChange}%
+                            </span>
+                        </div>
+                    </td>
+                    <td class="py-4 px-4">
+                        <div class="flex items-center gap-2">
+                            <span class="font-medium ${priceClass}">₹${Math.abs(competitor.priceDifference)}</span>
+                            <span class="text-sm ${priceClass}">(${competitor.priceDifferencePercent > 0 ? '+' : ''}${competitor.priceDifferencePercent}%)</span>
+                        </div>
+                    </td>
+                    <td class="py-4 px-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-medium threat-${competitor.threatLevel.toLowerCase()}">
+                            ${competitor.threatLevel} Threat
+                        </span>
+                    </td>
+                    <td class="py-4 px-4">
+                        <button onclick="openCompetitorDrawer('${competitor.name}')" 
+                                class="text-primary-600 hover:text-primary-700 text-sm font-medium">
+                            View Details
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function populateAlerts() {
+            const container = document.getElementById('alertsContainer');
+            container.innerHTML = '';
+
+            alerts.forEach(alert => {
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert-${alert.priority.toLowerCase()} p-4 rounded-lg`;
+                
+                alertDiv.innerHTML = `
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mt-1">
+                                <i class="fa-solid fa-exclamation-triangle text-red-600 text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="font-semibold text-gray-900">${alert.competitor}</span>
+                                    <span class="text-sm text-gray-500">${alert.timeframe}</span>
+                                </div>
+                                <p class="text-gray-700 mb-2">${alert.description}</p>
+                                <button class="text-primary-600 hover:text-primary-700 text-sm font-medium">
+                                    ${alert.action}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-700">
+                                ${alert.priority} Priority
+                            </span>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(alertDiv);
+            });
+        }
+
+        function initializePricingChart() {
+            const ctx = document.getElementById('pricingChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [
+                        {
+                            label: 'Lubi Price',
+                            data: [1200, 1180, 1220, 1200, 1250, 1230],
+                            borderColor: '#008dd2',
+                            backgroundColor: 'rgba(0, 141, 210, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Competitor Price',
+                            data: [1100, 1080, 1120, 1050, 1100, 1080],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 3,
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: { callback: function(value) { return '₹' + value; } }
+                        }
+                    },
+                    interaction: { mode: 'nearest', axis: 'x', intersect: false }
+                }
+            });
+        }
+
+        function openCompetitorDrawer(competitorName) {
+            const competitor = competitors.find(c => c.name === competitorName);
+            if (!competitor) return;
+
+            document.getElementById('drawerTitle').textContent = competitorName;
+            
+            const content = document.getElementById('drawerContent');
+            content.innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-900 mb-2">Market Overview</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <div class="text-sm text-gray-500">Market Share</div>
+                                <div class="text-xl font-bold text-gray-900">${competitor.marketShare}%</div>
+                            </div>
+                            <div>
+                                <div class="text-sm text-gray-500">Price Difference</div>
+                                <div class="text-xl font-bold ${competitor.priceDifference < 0 ? 'text-red-600' : 'text-green-600'}">
+                                    ₹${Math.abs(competitor.priceDifference)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-gray-900 mb-3">Competing Products</h4>
+                        <div class="space-y-2">
+                            ${competitor.products.map(product => `
+                                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                    <span class="font-medium">${product}</span>
+                                    <span class="text-sm text-gray-500">Direct competition</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-gray-900 mb-3">High-Share Dealers (>50%)</h4>
+                        <div class="space-y-2">
+                            ${competitor.dealers.map(dealer => `
+                                <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                                    <span class="font-medium">${dealer}</span>
+                                    <span class="text-sm text-red-600">High threat</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-gray-900 mb-3">AI Insights</h4>
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <p class="text-sm text-gray-700">
+                                ${competitor.name} shows aggressive pricing strategy with ${Math.abs(competitor.priceDifferencePercent)}% 
+                                price undercutting. Market share growth of ${competitor.shareChange}% indicates strong competitive pressure. 
+                                Recommend immediate pricing review for affected products.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('competitorDrawer').classList.add('open');
+        }
+
+        function setupEventListeners() {
+            document.getElementById('closeDrawer').addEventListener('click', function() {
+                document.getElementById('competitorDrawer').classList.remove('open');
+            });
+        }
+
+        // Make functions globally available
+        window.openCompetitorDrawer = openCompetitorDrawer;
+    </script>
+</body>
+</html>

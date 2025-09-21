@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Transcript - Lubi Pumps</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#e6f3ff',
+                            100: '#cce7ff',
+                            200: '#99cfff',
+                            300: '#66b7ff',
+                            400: '#339fff',
+                            500: '#008dd2',
+                            600: '#0066a3',
+                            700: '#004f7a',
+                            800: '#003352',
+                            900: '#001729'
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+        }
+        .transcript-line.playing {
+            background-color: #e6f3ff;
+            border-left: 3px solid #008dd2;
+        }
+        .tab-active {
+            border-bottom: 2px solid #008dd2;
+            color: #008dd2;
+            font-weight: 500;
+        }
+        .ai-insight {
+            border-left: 3px solid #008dd2;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-sky-50 min-h-screen font-inter">
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <div class="w-64 bg-white shadow-lg fixed h-full">
+            <div class="p-4 border-b border-gray-200">
+                <h2 class="text-xl font-bold text-gray-800">Lubi Pumps AI</h2>
+            </div>
+            <nav class="mt-4">
+                <ul>
+                    <li class="mb-1">
+                        <a href="#" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-100">
+                            <i class="fas fa-home w-6 text-gray-500"></i>
+                            <span class="ml-3">Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="mb-1">
+                        <a href="#" class="flex items-center px-4 py-3 bg-primary-50 text-primary-600">
+                            <i class="fas fa-file-audio w-6"></i>
+                            <span class="ml-3">Meeting Insights</span>
+                        </a>
+                    </li>
+                    <li class="mb-1">
+                        <a href="#" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-100">
+                            <i class="fas fa-store w-6 text-gray-500"></i>
+                            <span class="ml-3">Marketplace</span>
+                        </a>
+                    </li>
+                    <li class="mb-1">
+                        <a href="#" class="flex items-center px-4 py-3 text-gray-700 hover:bg-gray-100">
+                            <i class="fas fa-robot w-6 text-gray-500"></i>
+                            <span class="ml-3">AI Assistant</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 ml-64 p-8">
+            <!-- Header -->
+            <header class="mb-8">
+                <h1 class="text-2xl font-bold text-gray-800">Sales Meeting - Q4 Strategy</h1>
+                <p class="text-gray-500">Recorded on September 19, 2023 • 24:36 duration</p>
+            </header>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-gray-200 mb-6">
+                <button class="tab-active px-4 py-2 mr-2 text-sm font-medium">
+                    <i class="fas fa-scroll mr-2"></i>Transcript
+                </button>
+                <button class="tab px-4 py-2 mr-2 text-sm font-medium text-gray-600 hover:text-primary-600">
+                    <i class="fas fa-chart-pie mr-2"></i>AI Insights
+                </button>
+                <button class="tab px-4 py-2 text-sm font-medium text-gray-600 hover:text-primary-600">
+                    <i class="fas fa-tasks mr-2"></i>Action Items
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column - Transcript -->
+                <div class="lg:col-span-2 space-y-4">
+                    <!-- AI Insights Card -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 ai-insight">
+                        <div class="flex items-start">
+                            <div class="bg-primary-100 p-2 rounded-full mr-3">
+                                <i class="fas fa-lightbulb text-primary-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-gray-800 mb-1">AI-Powered Insights</h3>
+                                <p class="text-sm text-gray-600">Key discussion points about pump performance and customer requirements detected. <button class="text-primary-600 hover:underline ml-1">Show more</button></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audio Player -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <button class="w-10 h-10 bg-primary-500 text-white rounded-full flex items-center justify-center hover:bg-primary-600">
+                                <i class="fas fa-play"></i>
+                            </button>
+                            <div class="flex-1 mx-4">
+                                <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-primary-500" style="width: 35%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>2:15</span>
+                                    <span>24:36</span>
+                                </div>
+                            </div>
+                            <button class="text-gray-500 hover:text-gray-700">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Transcript Content -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                        <div class="space-y-3" id="transcriptContent">
+                            <div class="transcript-line p-3 rounded-lg playing" data-time="00:45">
+                                <div class="flex items-start">
+                                    <span class="text-primary-600 font-mono text-sm w-14 flex-shrink-0">00:45</span>
+                                    <div>
+                                        <span class="font-medium text-gray-800">John (Sales Manager):</span>
+                                        <p class="text-gray-700 text-sm mt-1">Let's review the Q3 performance of our CPW series pumps in the western region.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="transcript-line p-3 rounded-lg hover:bg-gray-50 cursor-pointer" data-time="01:22">
+                                <div class="flex items-start">
+                                    <span class="text-primary-600 font-mono text-sm w-14 flex-shrink-0">01:22</span>
+                                    <div>
+                                        <span class="font-medium text-gray-800">Sarah (Regional Head):</span>
+                                        <p class="text-gray-700 text-sm mt-1">The CPW-200 model has shown a 27% increase in sales, but we're seeing some maintenance issues reported by customers in high-sediment areas.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Insight Card -->
+                            <div class="bg-blue-50 border-l-4 border-blue-400 p-3 rounded-r">
+                                <div class="flex">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-robot text-blue-500 mt-1 mr-2"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-800">AI Insight: Customer Pain Point</p>
+                                        <p class="text-xs text-gray-600">Multiple customers in coastal regions are reporting premature wear in the CPW-200 impeller. Consider recommending the CPW-250 with hardened materials for these applications.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - AI Insights & Actions -->
+                <div class="space-y-6">
+                    <!-- AI Summary Card -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                        <h3 class="font-medium text-gray-800 mb-3 flex items-center">
+                            <i class="fas fa-robot text-primary-500 mr-2"></i> AI-Generated Summary
+                        </h3>
+                        <div class="space-y-3 text-sm text-gray-700">
+                            <div class="p-3 bg-blue-50 rounded-lg">
+                                <p class="font-medium mb-1">Key Discussion Points:</p>
+                                <ul class="list-disc pl-5 space-y-1">
+                                    <li>CPW-200 sales up 27% in Q3</li>
+                                    <li>Maintenance issues in high-sediment areas</li>
+                                    <li>New CPW-250 model with improved impeller design</li>
+                                </ul>
+                            </div>
+                            <div class="p-3 bg-green-50 rounded-lg">
+                                <p class="font-medium mb-1">Action Items:</p>
+                                <ul class="list-disc pl-5 space-y-1">
+                                    <li>Schedule training for CPW-200 maintenance</li>
+                                    <li>Prepare comparison sheet CPW-200 vs CPW-250</li>
+                                    <li>Follow up with R&D on impeller improvements</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Sentiment -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                        <h3 class="font-medium text-gray-800 mb-3 flex items-center">
+                            <i class="fas fa-chart-line text-primary-500 mr-2"></i> Customer Sentiment
+                        </h3>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm">Positive</span>
+                                <span class="text-sm font-medium">65%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-green-500 h-2.5 rounded-full" style="width: 65%"></div>
+                            </div>
+                            <div class="flex items-center justify-between mt-2">
+                                <span class="text-sm">Neutral</span>
+                                <span class="text-sm font-medium">25%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-yellow-400 h-2.5 rounded-full" style="width: 25%"></div>
+                            </div>
+                            <div class="flex items-center justify-between mt-2">
+                                <span class="text-sm">Negative</span>
+                                <span class="text-sm font-medium">10%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-red-500 h-2.5 rounded-full" style="width: 10%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+                        <h3 class="font-medium text-gray-800 mb-3 flex items-center">
+                            <i class="fas fa-bolt text-primary-500 mr-2"></i> Quick Actions
+                        </h3>
+                        <div class="space-y-2">
+                            <button class="w-full flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg">
+                                <span class="text-sm">Schedule Service Call</span>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </button>
+                            <button class="w-full flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg">
+                                <span class="text-sm">Generate Quote</span>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </button>
+                            <button class="w-full flex items-center justify-between p-2 hover:bg-gray-50 rounded-lg">
+                                <span class="text-sm">Share Meeting Notes</span>
+                                <i class="fas fa-chevron-right text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Handle transcript line clicks
+        const transcriptLines = document.querySelectorAll('.transcript-line');
+        transcriptLines.forEach(line => {
+            line.addEventListener('click', function() {
+                // Remove playing class from all lines
+                transcriptLines.forEach(l => l.classList.remove('playing'));
+                // Add playing class to clicked line
+                this.classList.add('playing');
+                
+                // Get timestamp from data attribute
+                const timestamp = this.getAttribute('data-time');
+                console.log('Seeking to:', timestamp);
+                // Here you would add code to seek the audio to the timestamp
+            });
+        });
+
+        // Handle tab switching
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                tabs.forEach(t => t.classList.remove('tab-active'));
+                this.classList.add('tab-active');
+                // Here you would add code to show the selected tab content
+            });
+        });
+    </script>
+</body>
+</html>

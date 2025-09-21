@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversation Transcript - Lubi AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#e6f3ff',
+                            100: '#cce7ff',
+                            200: '#99cfff',
+                            300: '#66b7ff',
+                            400: '#339fff',
+                            500: '#008dd2',
+                            600: '#0066a3',
+                            700: '#004f7a',
+                            800: '#003352',
+                            900: '#001729'
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .main-content {
+            overflow-y: auto;
+            overflow-x: hidden;
+            height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .transcript-item {
+            transition: all 0.2s ease;
+        }
+
+        .transcript-item:hover {
+            background-color: #f8fafc;
+        }
+
+        .summary-card {
+            transition: all 0.2s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .audio-player {
+            background: linear-gradient(135deg, #008dd2 0%, #0066a3 100%);
+        }
+
+        .speaker-dealer {
+            color: #008dd2;
+            font-weight: 600;
+        }
+
+        .speaker-salesperson {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .timestamp {
+            color: #6b7280;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-sky-50 min-h-screen flex font-inter">
+    <!-- Sidebar -->
+    <aside
+        class="flex flex-col justify-between bg-white border-r border-gray-200 min-w-[260px] max-w-[260px] h-screen fixed left-0 top-0 z-20 shadow-lg">
+        <div>
+            <div class="flex items-center justify-center px-2 py-4 border-b border-gray-200">
+                <img src="logo.png" alt="Lubi AI Logo" class="w-[160px]" />
+            </div>
+            <nav class="flex flex-col gap-2 mt-6 px-4">
+                <a href="dashboard-new.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="index.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-clipboard-list"></i> Check-ins
+                </a>
+                <a href="conversation-transcript.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-white bg-primary-500 transition">
+                    <i class="fa-solid fa-microphone"></i> Transcript
+                </a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-3 px-6 py-6 border-t border-gray-200 bg-gray-50">
+            <div
+                class="text-white w-11 h-11 rounded-full flex items-center justify-center font-semibold text-lg bg-gradient-to-br from-primary-500 to-primary-600">
+                BM
+            </div>
+            <div>
+                <div class="font-semibold text-gray-900">Branch Manager</div>
+                <div class="text-xs font-medium text-primary-500">Regional</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1 flex flex-col lg:ml-[260px]">
+        <!-- Header -->
+        <header
+            class="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button class="lg:hidden text-gray-600 hover:text-gray-900">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div>
+                    <div class="text-2xl font-bold text-primary-500">Conversation Transcript</div>
+                    <div class="text-gray-400 text-base mt-1">AI-powered conversation analysis and insights</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <button
+                    class="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Export</span>
+                </button>
+                <button
+                    class="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition">
+                    <i class="fa-solid fa-share"></i>
+                    <span class="hidden sm:inline">Share</span>
+                </button>
+            </div>
+        </header>
+                            
+        <!-- Main Content Area -->
+        <div class="flex-1 p-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
+                
+                <!-- Left Column: AI Summary -->
+                <div class="h-full">
+                    <!-- Single Summary Card -->
+                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm h-full flex flex-col">
+                        <div class="p-6 border-b border-gray-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center">
+                                        <i class="fa-solid fa-brain text-white"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-lg font-semibold text-gray-900">AI-Generated Summary</h3>
+                                        <p class="text-sm text-gray-500">Key insights and action items</p>
+                                    </div>
+                                </div>
+                                <button id="editSummaryBtn" class="flex items-center gap-2 px-3 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition text-sm">
+                                    <i class="fa-solid fa-edit"></i>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-4">
+                                <div class="text-center p-3 bg-green-50 rounded-lg">
+                                    <div class="text-2xl font-bold text-green-600">85%</div>
+                                    <div class="text-xs text-green-600 font-medium">Positive Sentiment</div>
+                                </div>
+                                <div class="text-center p-3 bg-blue-50 rounded-lg">
+                                    <div class="text-2xl font-bold text-blue-600">3</div>
+                                    <div class="text-xs text-blue-600 font-medium">Action Items</div>
+                                </div>
+                                <div class="text-center p-3 bg-orange-50 rounded-lg">
+                                    <div class="text-2xl font-bold text-orange-600">2</div>
+                                    <div class="text-xs text-orange-600 font-medium">Competitors</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex-1 p-6 overflow-y-auto">
+                            <div id="summaryContent" class="space-y-6">
+                                <!-- Sales Performance -->
+                                <div>
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                            <i class="fa-solid fa-chart-line text-green-600 text-sm"></i>
+                                        </div>
+                                        <h4 class="text-lg font-semibold text-gray-900">Sales Performance</h4>
+                                    </div>
+                                    <ul class="space-y-2 ml-11">
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Dealer expressed satisfaction with current pump performance and reliability</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 02:15</span>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Confirmed order for 8 additional submersible pumps for Q4 delivery</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 08:30</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Dealer Concerns -->
+                                <div>
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                                            <i class="fa-solid fa-exclamation-triangle text-yellow-600 text-sm"></i>
+                                        </div>
+                                        <h4 class="text-lg font-semibold text-gray-900">Dealer Concerns</h4>
+                                    </div>
+                                    <ul class="space-y-2 ml-11">
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Delivery timeline concerns for urgent projects - needs faster turnaround</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 05:45</span>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Pricing pressure from competitors, especially Kirloskar and Crompton</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 07:20</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Market Trends -->
+                                <div>
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                            <i class="fa-solid fa-trending-up text-blue-600 text-sm"></i>
+                                        </div>
+                                        <h4 class="text-lg font-semibold text-gray-900">Market Trends</h4>
+                                    </div>
+                                    <ul class="space-y-2 ml-11">
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Growing demand for energy-efficient pumps in industrial sector</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 10:15</span>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Increased focus on after-sales service and technical support</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 11:30</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Competition Analysis -->
+                                <div>
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                            <i class="fa-solid fa-users text-red-600 text-sm"></i>
+                                        </div>
+                                        <h4 class="text-lg font-semibold text-gray-900">Competition Analysis</h4>
+                                    </div>
+                                    <ul class="space-y-2 ml-11">
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Kirloskar offering 15% discount on bulk orders - significant threat</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 07:20</span>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Crompton gaining market share with aggressive pricing strategy</p>
+                                                <span class="text-xs text-gray-500">Mentioned at 09:45</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Action Items -->
+                                <div>
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                                            <i class="fa-solid fa-tasks text-purple-600 text-sm"></i>
+                                        </div>
+                                        <h4 class="text-lg font-semibold text-gray-900">Action Items</h4>
+                                    </div>
+                                    <ul class="space-y-2 ml-11">
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Prepare competitive pricing proposal for bulk orders</p>
+                                                <span class="text-xs text-purple-600 font-medium">Priority: High</span>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Schedule technical training session for dealer staff</p>
+                                                <span class="text-xs text-purple-600 font-medium">Priority: Medium</span>
+                                            </div>
+                                        </li>
+                                        <li class="flex items-start gap-3">
+                                            <div class="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <div>
+                                                <p class="text-sm text-gray-700">Follow up on delivery timeline improvements</p>
+                                                <span class="text-xs text-purple-600 font-medium">Priority: High</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Audio Player & Transcript -->
+                <div class="h-full flex flex-col space-y-6">
+                    <!-- Audio Player -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-12 h-12 audio-player rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-microphone text-white text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">Salesperson Recording</h3>
+                                <p class="text-sm text-gray-500">Amit Sharma - ABC Traders Visit • 28 Aug 2025</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <div class="flex items-center gap-4 mb-3">
+                                <button id="playPauseBtn" class="w-10 h-10 bg-primary-500 text-white rounded-full flex items-center justify-center hover:bg-primary-600 transition">
+                                    <i class="fa-solid fa-play text-sm"></i>
+                                </button>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between text-sm text-gray-600 mb-1">
+                                        <span id="currentTime">00:00</span>
+                                        <span id="duration">12:45</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div id="progressBar" class="bg-primary-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <button class="text-gray-500 hover:text-gray-700">
+                                    <i class="fa-solid fa-volume-up"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-gray-500">
+                                <span>Salesperson: Amit Sharma</span>
+                                <span>Dealer: Rajesh Patel</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Transcript -->
+                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm flex-1 flex flex-col">
+                        <div class="p-6 border-b border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-900">Conversation Transcript</h3>
+                            <p class="text-sm text-gray-500 mt-1">Click on any timestamp to jump to that part of the conversation</p>
+                        </div>
+                        
+                        <div class="flex-1 p-6 overflow-y-auto">
+                            <div id="transcriptContent" class="space-y-4">
+                                <!-- Transcript items will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample transcript data
+        const transcriptData = [
+            { time: "00:00", speaker: "Salesperson", text: "Good morning Rajesh, thank you for taking the time to meet with me today." },
+            { time: "00:15", speaker: "Dealer", text: "Good morning Amit, always a pleasure. How are things at Lubi?" },
+            { time: "00:30", speaker: "Salesperson", text: "Things are going well, thank you. I wanted to discuss your recent orders and see how our pumps are performing for you." },
+            { time: "00:45", speaker: "Dealer", text: "The pumps have been performing excellently. We've had no issues with the submersible pumps we ordered last quarter." },
+            { time: "01:15", speaker: "Salesperson", text: "That's great to hear! Are you seeing good demand from your customers?" },
+            { time: "01:30", speaker: "Dealer", text: "Yes, demand is strong, especially for industrial applications. But we're facing some challenges with delivery timelines." },
+            { time: "02:15", speaker: "Dealer", text: "Your product quality is definitely superior to competitors, but we need faster delivery for urgent projects." },
+            { time: "02:45", speaker: "Salesperson", text: "I understand your concern. Let me check with our logistics team about expediting deliveries for your priority orders." },
+            { time: "03:30", speaker: "Dealer", text: "That would be very helpful. We have several projects coming up that need quick turnaround." },
+            { time: "04:00", speaker: "Salesperson", text: "Speaking of projects, are you planning any new orders for the upcoming quarter?" },
+            { time: "04:30", speaker: "Dealer", text: "Yes, we're looking at ordering 8 additional submersible pumps for Q4 delivery." },
+            { time: "05:45", speaker: "Dealer", text: "But I need to be honest - we're getting competitive offers from Kirloskar and Crompton." },
+            { time: "06:15", speaker: "Salesperson", text: "I appreciate your honesty. What kind of pricing are they offering?" },
+            { time: "06:45", speaker: "Dealer", text: "Kirloskar is offering about 15% discount on bulk orders, and Crompton has been very aggressive with their pricing." },
+            { time: "07:20", speaker: "Dealer", text: "I prefer working with Lubi because of the quality and service, but price is becoming a significant factor." },
+            { time: "08:30", speaker: "Dealer", text: "If we can work out competitive pricing, I'm ready to place the order for 8 pumps today." },
+            { time: "09:00", speaker: "Salesperson", text: "Let me prepare a competitive proposal for you. I'll also include our technical support package." },
+            { time: "09:45", speaker: "Dealer", text: "Technical support is another area where Crompton has been improving. They're offering free training sessions." },
+            { time: "10:15", speaker: "Salesperson", text: "That's good to know. We can definitely arrange technical training for your team as well." },
+            { time: "10:45", speaker: "Dealer", text: "The market is changing - customers are more focused on energy efficiency and after-sales service." },
+            { time: "11:30", speaker: "Dealer", text: "That's why I value our partnership with Lubi. Your technical expertise is unmatched." },
+            { time: "12:00", speaker: "Salesperson", text: "Thank you for that feedback. I'll get back to you by tomorrow with our best offer including training and support." },
+            { time: "12:15", speaker: "Dealer", text: "Perfect. I look forward to continuing our partnership." },
+            { time: "12:30", speaker: "Salesperson", text: "Thank you for your time today, Rajesh. I'll be in touch soon." }
+        ];
+
+        // Audio player functionality
+        let isPlaying = false;
+        let currentTime = 0;
+        let duration = 765; // 12:45 in seconds
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            populateTranscript();
+            setupAudioPlayer();
+            setupEditFunctionality();
+        });
+
+        // Populate transcript
+        function populateTranscript() {
+            const transcriptContent = document.getElementById('transcriptContent');
+            transcriptContent.innerHTML = '';
+
+            transcriptData.forEach((item, index) => {
+                const transcriptItem = document.createElement('div');
+                transcriptItem.className = 'transcript-item p-4 rounded-lg border border-gray-100 cursor-pointer';
+                transcriptItem.onclick = () => jumpToTime(item.time);
+
+                const speakerClass = item.speaker === 'Dealer' ? 'speaker-dealer' : 'speaker-salesperson';
+                
+                transcriptItem.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="flex-shrink-0">
+                            <span class="timestamp">${item.time}</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="${speakerClass} font-semibold">${item.speaker}:</span>
+                            </div>
+                            <p class="text-sm text-gray-700">${item.text}</p>
+                        </div>
+                    </div>
+                `;
+
+                transcriptContent.appendChild(transcriptItem);
+            });
+        }
+
+        // Setup audio player
+        function setupAudioPlayer() {
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const progressBar = document.getElementById('progressBar');
+            const currentTimeEl = document.getElementById('currentTime');
+            const durationEl = document.getElementById('duration');
+
+            // Set duration
+            durationEl.textContent = formatTime(duration);
+
+            // Play/Pause button
+            playPauseBtn.addEventListener('click', togglePlayPause);
+
+            // Simulate audio progress (for demo purposes)
+            setInterval(() => {
+                if (isPlaying) {
+                    currentTime += 1;
+                    if (currentTime >= duration) {
+                        currentTime = 0;
+                        isPlaying = false;
+                        updatePlayPauseButton();
+                    }
+                    updateProgress();
+                }
+            }, 1000);
+        }
+
+        // Toggle play/pause
+        function togglePlayPause() {
+            isPlaying = !isPlaying;
+            updatePlayPauseButton();
+        }
+
+        // Update play/pause button
+        function updatePlayPauseButton() {
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const icon = playPauseBtn.querySelector('i');
+            
+            if (isPlaying) {
+                icon.className = 'fa-solid fa-pause text-sm';
+            } else {
+                icon.className = 'fa-solid fa-play text-sm';
+            }
+        }
+
+        // Update progress
+        function updateProgress() {
+            const progressBar = document.getElementById('progressBar');
+            const currentTimeEl = document.getElementById('currentTime');
+            
+            const progress = (currentTime / duration) * 100;
+            progressBar.style.width = progress + '%';
+            currentTimeEl.textContent = formatTime(currentTime);
+        }
+
+        // Format time
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Jump to specific time
+        function jumpToTime(timeString) {
+            const [mins, secs] = timeString.split(':').map(Number);
+            currentTime = mins * 60 + secs;
+            updateProgress();
+            
+            // Highlight the clicked transcript item
+            const transcriptItems = document.querySelectorAll('.transcript-item');
+            transcriptItems.forEach(item => item.classList.remove('bg-primary-50', 'border-primary-200'));
+            
+            // Find and highlight the clicked item
+            const clickedItem = Array.from(transcriptItems).find(item => 
+                item.querySelector('.timestamp').textContent === timeString
+            );
+            if (clickedItem) {
+                clickedItem.classList.add('bg-primary-50', 'border-primary-200');
+            }
+        }
+
+        // Setup edit functionality
+        function setupEditFunctionality() {
+            const editBtn = document.getElementById('editSummaryBtn');
+            const summaryContent = document.getElementById('summaryContent');
+            let isEditing = false;
+
+            editBtn.addEventListener('click', function() {
+                if (!isEditing) {
+                    enableEditMode();
+                } else {
+                    saveChanges();
+                }
+            });
+
+            function enableEditMode() {
+                isEditing = true;
+                editBtn.innerHTML = '<i class="fa-solid fa-save"></i><span>Save</span>';
+                editBtn.className = 'flex items-center gap-2 px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition text-sm';
+
+                // Make all text content editable
+                const paragraphs = summaryContent.querySelectorAll('p');
+                paragraphs.forEach(p => {
+                    p.contentEditable = true;
+                    p.classList.add('border', 'border-dashed', 'border-gray-300', 'p-2', 'rounded', 'focus:border-primary-500', 'focus:outline-none');
+                });
+
+                // Add edit indicators
+                summaryContent.classList.add('edit-mode');
+            }
+
+            function saveChanges() {
+                isEditing = false;
+                editBtn.innerHTML = '<i class="fa-solid fa-edit"></i><span>Edit</span>';
+                editBtn.className = 'flex items-center gap-2 px-3 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition text-sm';
+
+                // Remove editable attributes
+                const paragraphs = summaryContent.querySelectorAll('p');
+                paragraphs.forEach(p => {
+                    p.contentEditable = false;
+                    p.classList.remove('border', 'border-dashed', 'border-gray-300', 'p-2', 'rounded', 'focus:border-primary-500', 'focus:outline-none');
+                });
+
+                // Remove edit indicators
+                summaryContent.classList.remove('edit-mode');
+
+                // Show save confirmation
+                showSaveNotification();
+            }
+
+            function showSaveNotification() {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 flex items-center gap-2';
+                notification.innerHTML = '<i class="fa-solid fa-check"></i> Summary saved successfully';
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+
+</html>

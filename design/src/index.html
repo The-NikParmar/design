@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Executive Check-ins - Lubi AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#e6f3ff',
+                            100: '#cce7ff',
+                            200: '#99cfff',
+                            300: '#66b7ff',
+                            400: '#339fff',
+                            500: '#008dd2',
+                            600: '#0066a3',
+                            700: '#004f7a',
+                            800: '#003352',
+                            900: '#001729'
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .main-content {
+            overflow-y: auto;
+            overflow-x: hidden;
+            height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .checkin-card {
+            transition: all 0.2s ease;
+        }
+
+        .checkin-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .checkin-card.risky {
+            border: 2px solid #ef4444;
+        }
+
+        .checkin-card.priority {
+            border: 2px solid #f59e0b;
+        }
+
+        .sentiment-positive {
+            color: #10b981;
+        }
+
+        .sentiment-neutral {
+            color: #6b7280;
+        }
+
+        .sentiment-negative {
+            color: #ef4444;
+        }
+
+        .competitor-chip {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            margin: 1px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .competitor-chip:hover {
+            transform: scale(1.05);
+        }
+
+        .filter-panel {
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-sky-50 min-h-screen flex font-inter">
+    <!-- Sidebar -->
+    <aside
+        class="flex flex-col justify-between bg-white border-r border-gray-200 min-w-[260px] max-w-[260px] h-screen fixed left-0 top-0 z-20 shadow-lg">
+        <div>
+            <div class="flex items-center justify-center px-2 py-4 border-b border-gray-200">
+                <img src="logo.png" alt="Lubi AI Logo" class="w-[160px]" />
+            </div>
+            <nav class="flex flex-col gap-2 mt-6 px-4">
+                <a href="dashboard-new.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="index.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-white bg-primary-500 transition">
+                    <i class="fa-solid fa-clipboard-list"></i> Check-ins
+                </a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-3 px-6 py-6 border-t border-gray-200 bg-gray-50">
+            <div
+                class="text-white w-11 h-11 rounded-full flex items-center justify-center font-semibold text-lg bg-gradient-to-br from-primary-500 to-primary-600">
+                BM
+            </div>
+            <div>
+                <div class="font-semibold text-gray-900">Branch Manager</div>
+                <div class="text-xs font-medium text-primary-500">Regional</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1 flex flex-col lg:ml-[260px]">
+        <!-- Header -->
+        <header
+            class="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button class="lg:hidden text-gray-600 hover:text-gray-900">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div>
+                    <div class="text-2xl font-bold text-primary-500">Sales Executive Check-ins</div>
+                    <div class="text-gray-400 text-base mt-1">AI-powered insights and dealer visit analytics</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="bulkActionsBtn"
+                    class="hidden flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition">
+                    <i class="fa-solid fa-tasks"></i>
+                    <span class="hidden sm:inline">Bulk Actions</span>
+                </button>
+                <button
+                    class="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Export</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Filters Section -->
+        <section class="bg-white border-b border-gray-200 px-4 py-2 top-16 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-lg font-bold text-gray-900">Filters & Sorting</h2>
+                <button onclick="clearAllFilters()" class="text-sm text-primary-600 hover:text-primary-700 font-medium">
+                    Clear All
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+                <!-- Salesperson Filter -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Salesperson</label>
+                    <select id="salespersonFilter"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        <option value="">All Salespeople</option>
+                        <option value="Rajesh Kumar">Rajesh Kumar</option>
+                        <option value="Prakash Sharma">Prakash Sharma</option>
+                        <option value="Amit Patel">Amit Patel</option>
+                        <option value="Suresh Singh">Suresh Singh</option>
+                    </select>
+                </div>
+
+                <!-- Region Filter -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Region</label>
+                    <select id="regionFilter"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        <option value="">All Regions</option>
+                        <option value="Western">Western</option>
+                        <option value="Eastern">Eastern</option>
+                        <option value="Northern">Northern</option>
+                        <option value="Southern">Southern</option>
+                    </select>
+                </div>
+
+                <!-- Date Range Filter -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Date Range</label>
+                    <select id="dateFilter"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        <option value="7">Last 7 Days</option>
+                        <option value="30" selected>Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+
+                <!-- Sentiment Filter -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Sentiment</label>
+                    <select id="sentimentFilter"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        <option value="">All Sentiments</option>
+                        <option value="positive">🟢 Positive</option>
+                        <option value="neutral">🟡 Neutral</option>
+                        <option value="negative">🔴 Negative</option>
+                    </select>
+                </div>
+
+                <!-- Competitor Filter -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Competitor</label>
+                    <select id="competitorFilter"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        <option value="">All Competitors</option>
+                        <option value="Kirloskar">Kirloskar</option>
+                        <option value="Crompton">Crompton</option>
+                        <option value="Grundfos">Grundfos</option>
+                        <option value="Alfa Laval">Alfa Laval</option>
+                    </select>
+                </div>
+
+                <!-- Sort By -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Sort By</label>
+                    <select id="sortFilter"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        <option value="recent">Most Recent</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="threat">Highest Threat</option>
+                        <option value="sentiment">Lowest Sentiment</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Check-ins Grid -->
+        <section class="px-4 py-2">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-4">
+                    <h3 class="text-lg font-bold text-gray-900">Sales Executive Check-ins</h3>
+                    <span id="checkinCount" class="text-sm text-gray-500">Showing 12 of 48 check-ins</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="gridViewBtn" class="p-2 bg-primary-500 text-white rounded-lg">
+                        <i class="fa-solid fa-th-large"></i>
+                    </button>
+                    <button id="listViewBtn" class="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">
+                        <i class="fa-solid fa-list"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Check-ins Grid -->
+            <div id="checkinsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+
+                <!-- Single Check-in Card -->
+                <div class="checkin-card bg-white rounded-lg border border-gray-200 p-6 cursor-pointer">
+                    <a href="dealer-profile.html?dealer=ABC Traders">
+                        <!-- Salesperson & Priority -->
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center text-white font-semibold">
+                                    A
+                                </div>
+                                <div>
+                                    <div class="font-medium text-gray-900">Amit Sharma</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Priority</span>
+                                <span class="text-lg">🟢</span>
+                            </div>
+                        </div>
+
+                        <!-- Dealer Info -->
+                        <div class="mb-4">
+                            <h3 class="font-semibold text-gray-900 mb-1">ABC Traders</h3>
+                            <div class="text-sm text-gray-500 mb-2">
+                                <i class="fa-solid fa-map-marker-alt mr-1"></i>Ahmedabad
+                            </div>
+                            <div class="text-sm text-gray-500">
+                                <i class="fa-solid fa-calendar mr-1"></i>28 Aug 2025 at 11:30 AM
+                            </div>
+                        </div>
+
+                        <!-- AI Summary -->
+                        <div class="mb-4">
+                            <div class="text-xs font-medium text-gray-700 mb-2">AI Summary</div>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• Dealer is satisfied with product quality</li>
+                                <li>• Wants faster delivery</li>
+                                <li>• Considering competitor pricing</li>
+                            </ul>
+                        </div>
+
+                        <!-- Complaint & Sentiment -->
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <div class="text-xs font-medium text-gray-700 mb-1">Top Complaint</div>
+                                <div class="text-sm font-medium text-gray-900">Delivery Delay</div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-medium text-gray-700 mb-1">Sentiment</div>
+                                <div class="text-sm sentiment-positive font-medium capitalize">positive</div>
+                            </div>
+                        </div>
+
+                        <!-- Competitors -->
+                        <div class="mb-4">
+                            <div class="text-xs font-medium text-gray-700 mb-2">Competitors Mentioned</div>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="competitor-chip bg-blue-100 text-blue-700">XYZ Ltd (30%)</span>
+                                <span class="competitor-chip bg-blue-100 text-blue-700">LMN Corp (20%)</span>
+                            </div>
+                        </div>
+
+                        <!-- Price Analysis -->
+                        <div class="mb-4">
+                            <div class="text-xs font-medium text-gray-700 mb-2">Price Analysis</div>
+                            <div class="grid grid-cols-2 gap-2 text-sm">
+                                <div>
+                                    <span class="text-gray-500">Dealer Expects:</span>
+                                    <div class="font-medium">₹1,50,000</div>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">AI Suggests:</span>
+                                    <div class="font-medium text-red-600">₹1,60,000</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Next Visit Goal -->
+                        <div class="mb-4">
+                            <div class="text-xs font-medium text-gray-700 mb-1">Next Visit Goal</div>
+                            <div class="text-sm text-gray-900">Close the deal with revised pricing</div>
+                        </div>
+                    </a>
+                </div>
+
+            </div>
+
+
+            <!-- Load More Button -->
+            <div class="text-center mt-8 hidden" id="loadMoreContainer">
+                <button id="loadMoreBtn"
+                    class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium">
+                    Load More Check-ins
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Quick Action Panel (Floating) -->
+    <div id="quickActionPanel"
+        class="fixed bottom-6 right-6 bg-white rounded-lg shadow-lg border border-gray-200 p-4 hidden z-50">
+        <div class="flex items-center gap-4">
+            <span id="selectedCount" class="text-sm font-medium text-gray-700">0 selected</span>
+            <div class="flex items-center gap-2">
+                <button onclick="assignFollowUp()"
+                    class="px-3 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition text-sm">
+                    <i class="fa-solid fa-user-plus mr-1"></i>Assign
+                </button>
+                <button onclick="markAsReviewed()"
+                    class="px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition text-sm">
+                    <i class="fa-solid fa-check mr-1"></i>Review
+                </button>
+                <button onclick="exportSelected()"
+                    class="px-3 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition text-sm">
+                    <i class="fa-solid fa-download mr-1"></i>Export
+                </button>
+                <button onclick="closeQuickActions()" class="px-2 py-2 text-gray-400 hover:text-gray-600">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample check-in data
+        const checkinData = [
+            {
+                id: 1,
+                dealerName: "Amrutdhara Drillwell Pvt Ltd",
+                location: "Ahmedabad, Gujarat",
+                salesperson: "Rajesh Kumar",
+                salespersonPhoto: "RK",
+                region: "Western",
+                date: "2024-12-15",
+                time: "14:30",
+                summary: [
+                    "Discussed new pump pricing and delivery schedule",
+                    "Dealer concerned about competitor offers",
+                    "Promised detailed proposal by tomorrow"
+                ],
+                sentiment: "neutral",
+                sentimentScore: 0.2,
+                competitors: ["Kirloskar", "Crompton"],
+                competitorShare: { "Kirloskar": 45, "Crompton": 30 },
+                topComplaint: "Price",
+                dealerPriceExpectation: 22000,
+                aiSuggestedPrice: 23500,
+                nextVisitGoal: "Follow up on pricing proposal",
+                isRisky: false,
+                isPriority: true,
+                products: ["Cast Iron Submersible Pumps", "Centrifugal Monoblock Pumpsets"]
+            },
+            {
+                id: 2,
+                dealerName: "Shree Ganesh Engineering",
+                location: "Pune, Maharashtra",
+                salesperson: "Prakash Sharma",
+                salespersonPhoto: "PS",
+                region: "Western",
+                date: "2024-12-15",
+                time: "11:15",
+                summary: [
+                    "Successful order placement for 8 units",
+                    "Dealer satisfied with quality and service",
+                    "Highlighted 10% price advantage over competitors"
+                ],
+                sentiment: "positive",
+                sentimentScore: 0.8,
+                competitors: [],
+                competitorShare: {},
+                topComplaint: "None",
+                dealerPriceExpectation: 10800,
+                aiSuggestedPrice: 10800,
+                nextVisitGoal: "Maintain relationship",
+                isRisky: false,
+                isPriority: false,
+                products: ["Drum Pumps (LDP Series)"]
+            },
+            {
+                id: 3,
+                dealerName: "Krishna Industrial Supplies",
+                location: "Ahmedabad, Gujarat",
+                salesperson: "Amit Patel",
+                salespersonPhoto: "AP",
+                region: "Western",
+                date: "2024-12-14",
+                time: "16:45",
+                summary: [
+                    "Quality issues discussed - corrosion problems",
+                    "Immediate technical support provided",
+                    "Upgraded seals for sulfuric acid applications"
+                ],
+                sentiment: "negative",
+                sentimentScore: -0.6,
+                competitors: ["Kirloskar"],
+                competitorShare: { "Kirloskar": 60 },
+                topComplaint: "Quality",
+                dealerPriceExpectation: 45000,
+                aiSuggestedPrice: 47500,
+                nextVisitGoal: "Quality investigation",
+                isRisky: true,
+                isPriority: true,
+                products: ["Chemical Thermoplastic Centrifugal Pumps"]
+            },
+            {
+                id: 4,
+                dealerName: "Vishwakarma Engineering",
+                location: "Surat, Gujarat",
+                salesperson: "Suresh Singh",
+                salespersonPhoto: "SS",
+                region: "Western",
+                date: "2024-12-14",
+                time: "10:30",
+                summary: [
+                    "New dealer onboarding completed",
+                    "Product demonstration successful",
+                    "Initial order of 5 units placed"
+                ],
+                sentiment: "positive",
+                sentimentScore: 0.9,
+                competitors: ["Crompton"],
+                competitorShare: { "Crompton": 40 },
+                topComplaint: "None",
+                dealerPriceExpectation: 8200,
+                aiSuggestedPrice: 8200,
+                nextVisitGoal: "Follow up on installation",
+                isRisky: false,
+                isPriority: false,
+                products: ["Centrifugal Monoblock Pumpsets"]
+            },
+            {
+                id: 5,
+                dealerName: "Maharashtra Pump Solutions",
+                location: "Nagpur, Maharashtra",
+                salesperson: "Rajesh Kumar",
+                salespersonPhoto: "RK",
+                region: "Western",
+                date: "2024-12-13",
+                time: "15:20",
+                summary: [
+                    "Contract renewal discussion",
+                    "Price negotiation in progress",
+                    "Competitor pressure from Grundfos"
+                ],
+                sentiment: "neutral",
+                sentimentScore: 0.1,
+                competitors: ["Grundfos", "Alfa Laval"],
+                competitorShare: { "Grundfos": 35, "Alfa Laval": 25 },
+                topComplaint: "Price",
+                dealerPriceExpectation: 40000,
+                aiSuggestedPrice: 42000,
+                nextVisitGoal: "Finalize contract terms",
+                isRisky: true,
+                isPriority: true,
+                products: ["Chemical Pumps", "Drum Pumps"]
+            },
+            {
+                id: 6,
+                dealerName: "Gujarat Water Systems",
+                location: "Vadodara, Gujarat",
+                salesperson: "Prakash Sharma",
+                salespersonPhoto: "PS",
+                region: "Western",
+                date: "2024-12-13",
+                time: "13:45",
+                summary: [
+                    "Regular maintenance visit",
+                    "No issues reported",
+                    "Additional order for spare parts"
+                ],
+                sentiment: "positive",
+                sentimentScore: 0.7,
+                competitors: [],
+                competitorShare: {},
+                topComplaint: "None",
+                dealerPriceExpectation: 12000,
+                aiSuggestedPrice: 12000,
+                nextVisitGoal: "Schedule next maintenance",
+                isRisky: false,
+                isPriority: false,
+                products: ["Spare Parts", "Maintenance Services"]
+            },
+            {
+                id: 7,
+                dealerName: "Delhi Industrial Pumps",
+                location: "New Delhi, Delhi",
+                salesperson: "Rajesh Kumar",
+                salespersonPhoto: "RK",
+                region: "Northern",
+                date: "2024-12-12",
+                time: "16:20",
+                summary: [
+                    "New product launch discussion",
+                    "Dealer interested in premium pump range",
+                    "Competitive pricing analysis completed"
+                ],
+                sentiment: "positive",
+                sentimentScore: 0.6,
+                competitors: ["Grundfos", "Kirloskar"],
+                competitorShare: { "Grundfos": 40, "Kirloskar": 35 },
+                topComplaint: "None",
+                dealerPriceExpectation: 55000,
+                aiSuggestedPrice: 52000,
+                nextVisitGoal: "Finalize premium pump order",
+                isRisky: false,
+                isPriority: true,
+                products: ["Premium Submersible Pumps", "Industrial Pumps"]
+            },
+            {
+                id: 8,
+                dealerName: "Chennai Pump Solutions",
+                location: "Chennai, Tamil Nadu",
+                salesperson: "Rajesh Kumar",
+                salespersonPhoto: "RK",
+                region: "Southern",
+                date: "2024-12-12",
+                time: "11:30",
+                summary: [
+                    "Contract renewal negotiations",
+                    "Dealer requesting volume discounts",
+                    "Long-term partnership discussion"
+                ],
+                sentiment: "neutral",
+                sentimentScore: 0.3,
+                competitors: ["Crompton", "Alfa Laval"],
+                competitorShare: { "Crompton": 50, "Alfa Laval": 20 },
+                topComplaint: "Price",
+                dealerPriceExpectation: 18000,
+                aiSuggestedPrice: 19500,
+                nextVisitGoal: "Present volume discount proposal",
+                isRisky: true,
+                isPriority: false,
+                products: ["Centrifugal Pumps", "Monoblock Pumps"]
+            },
+            {
+                id: 9,
+                dealerName: "Kolkata Engineering Works",
+                location: "Kolkata, West Bengal",
+                salesperson: "Rajesh Kumar",
+                salespersonPhoto: "RK",
+                region: "Eastern",
+                date: "2024-12-11",
+                time: "14:15",
+                summary: [
+                    "Technical support visit",
+                    "Pump installation troubleshooting",
+                    "Training provided to dealer staff"
+                ],
+                sentiment: "positive",
+                sentimentScore: 0.8,
+                competitors: [],
+                competitorShare: {},
+                topComplaint: "None",
+                dealerPriceExpectation: 28000,
+                aiSuggestedPrice: 28000,
+                nextVisitGoal: "Follow up on training effectiveness",
+                isRisky: false,
+                isPriority: false,
+                products: ["Technical Support", "Training Services"]
+            }
+        ];
+
+        let selectedCheckins = new Set();
+        let currentView = 'grid';
+        let displayedCheckins = checkinData.length;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function () {
+            populateCheckinsGrid();
+            setupEventListeners();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Filter change events
+            document.getElementById('salespersonFilter').addEventListener('change', filterCheckins);
+            document.getElementById('regionFilter').addEventListener('change', filterCheckins);
+            document.getElementById('dateFilter').addEventListener('change', filterCheckins);
+            document.getElementById('sentimentFilter').addEventListener('change', filterCheckins);
+            document.getElementById('competitorFilter').addEventListener('change', filterCheckins);
+            document.getElementById('sortFilter').addEventListener('change', filterCheckins);
+
+            // View toggle buttons
+            document.getElementById('gridViewBtn').addEventListener('click', () => setView('grid'));
+            document.getElementById('listViewBtn').addEventListener('click', () => setView('list'));
+
+            // Load more button
+            document.getElementById('loadMoreBtn').addEventListener('click', loadMoreCheckins);
+        }
+
+        // Populate check-ins grid
+        function populateCheckinsGrid() {
+            const grid = document.getElementById('checkinsGrid');
+            grid.innerHTML = '';
+
+            const filteredData = getFilteredData();
+            const sortedData = sortData(filteredData);
+            const displayData = sortedData.slice(0, displayedCheckins);
+
+            displayData.forEach(checkin => {
+                const card = createCheckinCard(checkin);
+                grid.appendChild(card);
+            });
+
+            updateCheckinCount(filteredData.length);
+            updateLoadMoreButton(filteredData.length);
+        }
+
+        // Create check-in card
+        function createCheckinCard(checkin) {
+            const card = document.createElement('div');
+            card.className = `checkin-card bg-white rounded-lg border border-gray-200 p-6 cursor-pointer ${checkin.isRisky ? 'risky' : ''} ${checkin.isPriority ? 'priority' : ''}`;
+            card.onclick = () => toggleCheckinSelection(checkin.id, card);
+
+            const sentimentClass = checkin.sentiment === 'positive' ? 'sentiment-positive' :
+                checkin.sentiment === 'negative' ? 'sentiment-negative' : 'sentiment-neutral';
+
+            const sentimentEmoji = checkin.sentiment === 'positive' ? '🟢' :
+                checkin.sentiment === 'negative' ? '🔴' : '🟡';
+
+            const priceDifference = checkin.aiSuggestedPrice - checkin.dealerPriceExpectation;
+            const priceClass = priceDifference > 0 ? 'text-red-600' : 'text-green-600';
+
+            card.innerHTML = `
+                <a href="dealer-profile.html?dealer=${checkin.dealerName}">
+                <div class="flex items-start justify-between mb-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-primary-500 rounded-full flex items-center justify-center text-white font-semibold">
+                            ${checkin.salespersonPhoto}
+                        </div>
+                        <div>
+                            <div class="font-medium text-gray-900">${checkin.salesperson}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${checkin.isPriority ? '<span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Priority</span>' : ''}
+                        <span class="text-lg">${sentimentEmoji}</span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="font-semibold text-gray-900 mb-1">${checkin.dealerName}</h3>
+                    <div class="text-sm text-gray-500 mb-2">
+                        <i class="fa-solid fa-map-marker-alt mr-1"></i>${checkin.location}
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        <i class="fa-solid fa-calendar mr-1"></i>${formatDate(checkin.date)} at ${checkin.time}
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="text-xs font-medium text-gray-700 mb-2">AI Summary</div>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        ${checkin.summary.map(point => `<li>• ${point}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <div class="text-xs font-medium text-gray-700 mb-1">Top Complaint</div>
+                        <div class="text-sm font-medium text-gray-900">${checkin.topComplaint}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-medium text-gray-700 mb-1">Sentiment</div>
+                        <div class="text-sm ${sentimentClass} font-medium capitalize">${checkin.sentiment}</div>
+                    </div>
+                </div>
+
+                ${checkin.competitors.length > 0 ? `
+                <div class="mb-4">
+                    <div class="text-xs font-medium text-gray-700 mb-2">Competitors Mentioned</div>
+                    <div class="flex flex-wrap gap-1">
+                        ${checkin.competitors.map(comp =>
+                `<span class="competitor-chip bg-blue-100 text-blue-700">${comp} ${checkin.competitorShare[comp] ? `(${checkin.competitorShare[comp]}%)` : ''}</span>`
+            ).join('')}
+                    </div>
+                </div>
+                ` : ''}
+
+                <div class="mb-4">
+                    <div class="text-xs font-medium text-gray-700 mb-2">Price Analysis</div>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <span class="text-gray-500">Dealer Expects:</span>
+                            <div class="font-medium">₹${checkin.dealerPriceExpectation.toLocaleString()}</div>
+                        </div>
+                        <div>
+                            <span class="text-gray-500">AI Suggests:</span>
+                            <div class="font-medium ${priceClass}">₹${checkin.aiSuggestedPrice.toLocaleString()}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="text-xs font-medium text-gray-700 mb-1">Next Visit Goal</div>
+                    <div class="text-sm text-gray-900">${checkin.nextVisitGoal}</div>
+                </div>
+
+                <!-- <div class="flex items-center justify-between">
+                    <button onclick="event.stopPropagation(); viewFullDetails(${checkin.id})" class="text-primary-600 hover:text-primary-700 font-medium text-sm">
+                        View Full Details
+                    </button>
+                    <div class="w-5 h-5 border-2 border-gray-300 rounded checkin-checkbox"></div>
+                </div> -->
+                </a>
+            `;
+
+            return card;
+        }
+
+        // Toggle check-in selection
+        function toggleCheckinSelection(checkinId, card) {
+            const checkbox = card.querySelector('.checkin-checkbox');
+
+            if (selectedCheckins.has(checkinId)) {
+                selectedCheckins.delete(checkinId);
+                checkbox.innerHTML = '';
+                checkbox.className = 'w-5 h-5 border-2 border-gray-300 rounded checkin-checkbox';
+            } else {
+                selectedCheckins.add(checkinId);
+                checkbox.innerHTML = '<i class="fa-solid fa-check text-white text-xs"></i>';
+                checkbox.className = 'w-5 h-5 border-2 border-primary-500 bg-primary-500 rounded checkin-checkbox flex items-center justify-center';
+            }
+
+            updateQuickActionPanel();
+        }
+
+        // Update quick action panel
+        function updateQuickActionPanel() {
+            const panel = document.getElementById('quickActionPanel');
+            const count = document.getElementById('selectedCount');
+            const bulkBtn = document.getElementById('bulkActionsBtn');
+
+            if (selectedCheckins.size > 0) {
+                panel.classList.remove('hidden');
+                count.textContent = `${selectedCheckins.size} selected`;
+                bulkBtn.classList.remove('hidden');
+            } else {
+                panel.classList.add('hidden');
+                bulkBtn.classList.add('hidden');
+            }
+        }
+
+        // Filter check-ins
+        function filterCheckins() {
+            const filteredData = getFilteredData();
+            displayedCheckins = filteredData.length;
+            populateCheckinsGrid();
+        }
+
+        // Get filtered data
+        function getFilteredData() {
+            let filtered = [...checkinData];
+
+            const salesperson = document.getElementById('salespersonFilter').value;
+            const region = document.getElementById('regionFilter').value;
+            const sentiment = document.getElementById('sentimentFilter').value;
+            const competitor = document.getElementById('competitorFilter').value;
+
+            if (salesperson) {
+                filtered = filtered.filter(c => c.salesperson === salesperson);
+            }
+
+            if (region) {
+                filtered = filtered.filter(c => c.region === region);
+            }
+
+            if (sentiment) {
+                filtered = filtered.filter(c => c.sentiment === sentiment);
+            }
+
+            if (competitor) {
+                filtered = filtered.filter(c => c.competitors.includes(competitor));
+            }
+
+            return filtered;
+        }
+
+        // Sort data
+        function sortData(data) {
+            const sortBy = document.getElementById('sortFilter').value;
+
+            switch (sortBy) {
+                case 'recent':
+                    return data.sort((a, b) => new Date(b.date) - new Date(a.date));
+                case 'oldest':
+                    return data.sort((a, b) => new Date(a.date) - new Date(b.date));
+                case 'threat':
+                    return data.sort((a, b) => b.competitors.length - a.competitors.length);
+                case 'sentiment':
+                    return data.sort((a, b) => a.sentimentScore - b.sentimentScore);
+                default:
+                    return data;
+            }
+        }
+
+        // Set view mode
+        function setView(mode) {
+            currentView = mode;
+            const grid = document.getElementById('checkinsGrid');
+            const gridBtn = document.getElementById('gridViewBtn');
+            const listBtn = document.getElementById('listViewBtn');
+
+            if (mode === 'grid') {
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+                gridBtn.className = 'p-2 bg-primary-500 text-white rounded-lg';
+                listBtn.className = 'p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200';
+            } else {
+                grid.className = 'space-y-4';
+                gridBtn.className = 'p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200';
+                listBtn.className = 'p-2 bg-primary-500 text-white rounded-lg';
+            }
+
+            populateCheckinsGrid();
+        }
+
+        // Load more check-ins
+        function loadMoreCheckins() {
+            displayedCheckins += 6;
+            populateCheckinsGrid();
+        }
+
+        // Update check-in count
+        function updateCheckinCount(total) {
+            document.getElementById('checkinCount').textContent = `Showing ${Math.min(displayedCheckins, total)} of ${total} check-ins`;
+        }
+
+        // Update load more button
+        function updateLoadMoreButton(total) {
+            const container = document.getElementById('loadMoreContainer');
+            if (displayedCheckins >= total) {
+                container.classList.add('hidden');
+            } else {
+                container.classList.remove('hidden');
+            }
+        }
+
+        // Clear all filters
+        function clearAllFilters() {
+            document.getElementById('salespersonFilter').value = '';
+            document.getElementById('regionFilter').value = '';
+            document.getElementById('dateFilter').value = '30';
+            document.getElementById('sentimentFilter').value = '';
+            document.getElementById('competitorFilter').value = '';
+            document.getElementById('sortFilter').value = 'recent';
+
+            filterCheckins();
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+
+        // View full details
+        function viewFullDetails(checkinId) {
+            const checkin = checkinData.find(c => c.id === checkinId);
+            if (!checkin) return;
+
+            // Navigate to dealer profile page
+            window.location.href = `dealer-profile.html?dealer=${checkin.dealerName}`;
+        }
+
+        // Quick action functions
+        function assignFollowUp() {
+            alert(`Assigning follow-up action for ${selectedCheckins.size} selected check-ins`);
+        }
+
+        function markAsReviewed() {
+            alert(`Marking ${selectedCheckins.size} check-ins as reviewed`);
+            selectedCheckins.clear();
+            updateQuickActionPanel();
+            populateCheckinsGrid();
+        }
+
+        function exportSelected() {
+            alert(`Exporting ${selectedCheckins.size} selected check-ins as PDF`);
+        }
+
+        function closeQuickActions() {
+            selectedCheckins.clear();
+            updateQuickActionPanel();
+            populateCheckinsGrid();
+        }
+    </script>
+</body>
+
+</html>

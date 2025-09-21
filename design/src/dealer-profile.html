@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dealer Profile & Check-in History - Lubi AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#e6f3ff',
+                            100: '#cce7ff',
+                            200: '#99cfff',
+                            300: '#66b7ff',
+                            400: '#339fff',
+                            500: '#008dd2',
+                            600: '#0066a3',
+                            700: '#004f7a',
+                            800: '#003352',
+                            900: '#001729'
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .main-content {
+            overflow-y: auto;
+            overflow-x: hidden;
+            height: 100vh;
+            padding-bottom: 80px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-width: 100%;
+        }
+
+        .sticky-filters {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        .visit-row {
+            transition: all 0.2s ease;
+            background-color: #f8fafc;
+        }
+
+        .visit-row:hover {
+            background-color: #f0f9ff;
+        }
+
+        .expandable-row {
+            display: none;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .expandable-row.expanded {
+            display: table-row;
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .health-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .health-green { background-color: #10b981; }
+        .health-yellow { background-color: #f59e0b; }
+        .health-red { background-color: #ef4444; }
+
+        .sentiment-positive { color: #10b981; }
+        .sentiment-neutral { color: #6b7280; }
+        .sentiment-negative { color: #ef4444; }
+
+        .competitor-chip {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            margin: 1px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .competitor-chip:hover {
+            transform: scale(1.05);
+        }
+
+        .action-status-pending { color: #f59e0b; }
+        .action-status-completed { color: #10b981; }
+        .action-status-overdue { color: #ef4444; }
+
+        /* Custom scrollbar for transcript */
+        .transcript-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .transcript-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        .transcript-scrollbar::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, #008dd2, #3b82f6);
+            border-radius: 3px;
+        }
+
+        .transcript-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(to bottom, #0066a3, #2563eb);
+        }
+
+        /* Floating animation for action buttons */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .floating-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Gradient text effect */
+        .gradient-text {
+            background: linear-gradient(135deg, #008dd2, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-sky-50 min-h-screen flex font-inter">
+    <!-- Sidebar -->
+    <aside class="flex flex-col justify-between bg-white border-r border-gray-200 min-w-[260px] max-w-[260px] h-screen fixed left-0 top-0 z-20 shadow-lg">
+        <div>
+            <div class="flex items-center justify-center px-2 py-4 border-b border-gray-200">
+                <img src="logo.png" alt="Lubi AI Logo" class="w-[160px]" />
+            </div>
+            <nav class="flex flex-col gap-2 mt-6 px-4">
+                <a href="dashboard-new.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+                <a href="index.html"
+                    class="flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-white bg-primary-500 transition">
+                    <i class="fa-solid fa-clipboard-list"></i> Check-ins
+                </a>
+            </nav>
+        </div>
+        <div class="flex items-center gap-3 px-6 py-6 border-t border-gray-200 bg-gray-50">
+            <div class="text-white w-11 h-11 rounded-full flex items-center justify-center font-semibold text-lg bg-gradient-to-br from-primary-500 to-primary-600">
+                BM
+            </div>
+            <div>
+                <div class="font-semibold text-gray-900">Branch Manager</div>
+                <div class="text-xs font-medium text-primary-500">Regional</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1 flex flex-col lg:ml-[260px]">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button class="lg:hidden text-gray-600 hover:text-gray-900">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <button onclick="history.back()" class="text-gray-600 hover:text-gray-900">
+                        <i class="fa-solid fa-arrow-left text-xl"></i>
+                    </button>
+                    <div>
+                        <div class="text-2xl font-bold text-primary-500">Dealer Profile & Check-in History</div>
+                        <div class="text-gray-400 text-base mt-1">AI-powered insights and comprehensive dealer analytics</div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="openAIRecommendations()" class="flex items-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:from-primary-600 hover:to-blue-600 transition shadow-lg">
+                    <i class="fa-solid fa-robot"></i>
+                    <span class="hidden sm:inline">AI Sales Strategy</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dealer Overview Header -->
+        <section class="bg-white border-b border-gray-200 px-4 py-4">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Dealer Info -->
+                <div class="lg:col-span-2">
+                    <div class="flex items-start justify-between mb-2">
+                        <div>
+                            <h1 class="text-3xl font-bold text-gray-900 mb-2">Amrutdhara Drillwell Pvt Ltd</h1>
+                            <div class="flex items-center gap-4 text-sm text-gray-600">
+                                <span><i class="fa-solid fa-hashtag mr-1"></i>DEA-001</span>
+                                <span><i class="fa-solid fa-map-marker-alt mr-1"></i>Ahmedabad, Gujarat</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="health-indicator health-green"></span>
+                            <span class="text-sm font-medium text-gray-700">Relationship Health: Excellent</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                        <div class="bg-gray-100 rounded-lg p-3">
+                            <div class="text-xs text-gray-500 mb-1">Assigned Salesperson</div>
+                            <div class="font-medium text-gray-900">Rajesh Kumar</div>
+                        </div>
+                        <div class="bg-green-100 rounded-lg p-3">
+                            <div class="text-xs text-gray-500 mb-1">Last Visit</div>
+                            <div class="font-medium text-gray-900">August 12, 2024</div>
+                        </div>
+                        <div class="bg-blue-100 rounded-lg p-3">
+                            <div class="text-xs text-gray-500 mb-1">Visits (90 days)</div>
+                            <div class="font-medium text-gray-900">8 visits</div>
+                        </div>
+                        <div class="bg-red-100 rounded-lg p-3">
+                            <div class="text-xs text-gray-500 mb-1">Avg Rejection Rate</div>
+                            <div class="font-medium text-gray-900">12.5%</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <!-- <button onclick="openNextMeetingActions()" class="flex items-center gap-2 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition shadow-lg">
+                            <i class="fa-solid fa-calendar-check"></i>
+                            Next Meeting Action Items
+                        </button> -->
+                        <!-- <button class="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition">
+                            <i class="fa-solid fa-plus"></i>
+                            Assign Visit Goal
+                        </button> -->
+                        <!-- <button class="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-edit"></i>
+                            Add Note
+                        </button> -->
+                        <!-- <button class="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-tasks"></i>
+                            Create Action
+                        </button> -->
+                    </div>
+                </div>
+
+                <!-- Market Share Chart -->
+                <div class="bg-blue-100 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-900 mb-3">Market Share</h3>
+                    <div class="relative h-32 mb-3">
+                        <canvas id="marketShareChart"></canvas>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="flex items-center">
+                                <div class="w-3 h-3 bg-primary-500 rounded mr-2"></div>
+                                Lubi
+                            </span>
+                            <span class="font-medium">68%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="flex items-center">
+                                <div class="w-3 h-3 bg-red-400 rounded mr-2"></div>
+                                Competitors
+                            </span>
+                            <span class="font-medium">32%</span>
+                        </div>
+
+                    </div>
+                    <div class="mt-3 p-2 bg-green-50 rounded text-xs text-green-700">
+                        <i class="fa-solid fa-arrow-up mr-1"></i>
+                        +5.2% vs last quarter
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Check-in History Table -->
+        <section class="bg-white border-b border-gray-200 px-4 py-4">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-900">Check-in History</h2>
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm text-gray-600">Filter by:</label>
+                        <select id="visitFilter" class="border border-gray-200 rounded px-3 py-1 text-sm" onchange="applyFilters()">
+                            <option value="all">All Visits</option>
+                            <option value="this-month">This Month</option>
+                            <option value="last-30">Last 30 Days</option>
+                            <option value="last-7">Last 7 Days</option>
+                            <option value="high-priority">High Priority</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm text-gray-600">Date Range:</label>
+                        <input type="date" id="startDate" class="border border-gray-200 rounded px-3 py-1 text-sm" onchange="applyFilters()">
+                        <span class="text-sm text-gray-500">to</span>
+                        <input type="date" id="endDate" class="border border-gray-200 rounded px-3 py-1 text-sm" onchange="applyFilters()">
+                        <button onclick="clearDateFilter()" class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-sm hover:bg-gray-200 transition">
+                            <i class="fa-solid fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="w-full">
+                    <thead class="bg-gray-200">
+                        <tr>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Visit Date & Time</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Salesperson</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">AI Summary</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Sentiment</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Top Complaint</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Competitors</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Next Goal</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700">Actions</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-700"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="visitTableBody">
+                        <!-- Visit rows will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Competitor Product Analysis Section -->
+        <section class="bg-white border-b border-gray-200 px-4 py-4">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-900">Competitor Product Analysis</h2>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm text-gray-600">Last updated:</span>
+                    <span class="text-sm font-medium text-gray-900">August 12, 2024</span>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Current Competitor Products -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Current Competitor Products</h3>
+                    <div class="space-y-2">
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-water text-red-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Kirloskar Submersible</div>
+                                        <div class="text-sm text-gray-500">Cast Iron Submersible Pump</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">High Usage</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-gray-500">Current Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹25,000/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Monthly Usage:</span>
+                                    <span class="font-medium text-gray-900 ml-1">15 units</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-tint text-blue-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Crompton Monoblock</div>
+                                        <div class="text-sm text-gray-500">Centrifugal Monoblock Pump</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Medium Usage</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-gray-500">Current Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹8,500/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Monthly Usage:</span>
+                                    <span class="font-medium text-gray-900 ml-1">25 units</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-industry text-green-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Grundfos Chemical Pump</div>
+                                        <div class="text-sm text-gray-500">Chemical Centrifugal Pump</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Low Usage</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-gray-500">Current Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹45,000/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Monthly Usage:</span>
+                                    <span class="font-medium text-gray-900 ml-1">3 units</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-drum text-purple-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Alfa Laval Drum Pump</div>
+                                        <div class="text-sm text-gray-500">Drum Transfer Pump</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">Specialized</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-gray-500">Current Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹12,000/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Monthly Usage:</span>
+                                    <span class="font-medium text-gray-900 ml-1">8 units</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lubi Competitive Offers -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Lubi Competitive Offers</h3>
+                    <div class="space-y-2">
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-water text-primary-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Cast Iron Submersible Pumps</div>
+                                        <div class="text-sm text-gray-500">vs Kirloskar Submersible</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Recommended</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm mb-3">
+                                <div>
+                                    <span class="text-gray-500">Competitor Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹25,000/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Lubi Price:</span>
+                                    <span class="font-medium text-primary-600 ml-1">₹23,500/unit</span>
+                                </div>
+                            </div>
+                            <div class="bg-green-50 rounded-lg p-3">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <i class="fa-solid fa-check-circle text-green-600"></i>
+                                    <span class="text-green-800 font-medium">6% price advantage + 3-year warranty</span>
+                                </div>
+                                <div class="text-xs text-green-700 mt-1">Potential monthly savings: ₹22,500</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-tint text-primary-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Centrifugal Monoblock Pumpsets (MDH Series)</div>
+                                        <div class="text-sm text-gray-500">vs Crompton Monoblock</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Consider</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm mb-3">
+                                <div>
+                                    <span class="text-gray-500">Competitor Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹8,500/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Lubi Price:</span>
+                                    <span class="font-medium text-primary-600 ml-1">₹8,200/unit</span>
+                                </div>
+                            </div>
+                            <div class="bg-blue-50 rounded-lg p-3">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <i class="fa-solid fa-info-circle text-blue-600"></i>
+                                    <span class="text-blue-800 font-medium">3.5% price advantage + energy efficient</span>
+                                </div>
+                                <div class="text-xs text-blue-700 mt-1">Potential monthly savings: ₹7,500</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-industry text-primary-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Chemical Thermoplastic Centrifugal Pumps (LAC Series)</div>
+                                        <div class="text-sm text-gray-500">vs Grundfos Chemical Pump</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">Limited</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm mb-3">
+                                <div>
+                                    <span class="text-gray-500">Competitor Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹45,000/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Lubi Price:</span>
+                                    <span class="font-medium text-red-600 ml-1">₹47,500/unit</span>
+                                </div>
+                            </div>
+                            <div class="bg-red-50 rounded-lg p-3">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <i class="fa-solid fa-exclamation-triangle text-red-600"></i>
+                                    <span class="text-red-800 font-medium">5.6% price disadvantage</span>
+                                </div>
+                                <div class="text-xs text-red-700 mt-1">Focus on corrosion resistance and maintenance benefits</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg p-2 border border-gray-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-drum text-primary-600"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900">Drum Pumps (LDP Series)</div>
+                                        <div class="text-sm text-gray-500">vs Alfa Laval Drum Pump</div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Recommended</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 text-sm mb-3">
+                                <div>
+                                    <span class="text-gray-500">Competitor Price:</span>
+                                    <span class="font-medium text-gray-900 ml-1">₹12,000/unit</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500">Lubi Price:</span>
+                                    <span class="font-medium text-primary-600 ml-1">₹10,800/unit</span>
+                                </div>
+                            </div>
+                            <div class="bg-green-50 rounded-lg p-3">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <i class="fa-solid fa-check-circle text-green-600"></i>
+                                    <span class="text-green-800 font-medium">10% price advantage + versatile applications</span>
+                                </div>
+                                <div class="text-xs text-green-700 mt-1">Potential monthly savings: ₹9,600</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analytics Sections -->
+        <section class="px-4 py-4">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- Dealer Feedback Analytics -->
+                <div class="bg-white rounded-lg border border-gray-200 p-4">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Feedback Analytics</h3>
+                    
+                    <!-- Feedback Trend Chart -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">Feedback Trends (Last 6 Visits)</h4>
+                        <div class="relative h-48">
+                            <canvas id="feedbackTrendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Most Common Complaints -->
+                    <div class="mb-4">
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">Most Common Complaints</h4>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">High pricing</span>
+                                <span class="text-sm font-medium text-gray-900">45%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-red-400 h-2 rounded-full" style="width: 45%"></div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Late delivery</span>
+                                <span class="text-sm font-medium text-gray-900">32%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-yellow-400 h-2 rounded-full" style="width: 32%"></div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Product quality</span>
+                                <span class="text-sm font-medium text-gray-900">23%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-blue-400 h-2 rounded-full" style="width: 23%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pricing Intelligence -->
+                <div class="bg-white rounded-lg border border-gray-200 p-4">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Pricing Intelligence</h3>
+                    
+                    <!-- Competitor vs Lubi Pricing -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">Competitor vs Lubi Pricing</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Product</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Lubi</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Competitor</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Gap</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">AI Suggested</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-2 px-2 text-gray-900">Cast Iron Submersible Pumps</td>
+                                        <td class="py-2 px-2 text-gray-900">₹23,500</td>
+                                        <td class="py-2 px-2 text-gray-900">₹25,000</td>
+                                        <td class="py-2 px-2 text-green-600">-₹1,500</td>
+                                        <td class="py-2 px-2 text-gray-900">₹23,500</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-2 px-2 text-gray-900">Centrifugal Monoblock Pumpsets (MDH)</td>
+                                        <td class="py-2 px-2 text-gray-900">₹8,200</td>
+                                        <td class="py-2 px-2 text-gray-900">₹8,500</td>
+                                        <td class="py-2 px-2 text-green-600">-₹300</td>
+                                        <td class="py-2 px-2 text-gray-900">₹8,200</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-2 px-2 text-gray-900">Chemical Thermoplastic Centrifugal (LAC)</td>
+                                        <td class="py-2 px-2 text-gray-900">₹47,500</td>
+                                        <td class="py-2 px-2 text-gray-900">₹45,000</td>
+                                        <td class="py-2 px-2 text-red-600">+₹2,500</td>
+                                        <td class="py-2 px-2 text-green-600">₹46,000</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-2 text-gray-900">Drum Pumps (LDP Series)</td>
+                                        <td class="py-2 px-2 text-gray-900">₹10,800</td>
+                                        <td class="py-2 px-2 text-gray-900">₹12,000</td>
+                                        <td class="py-2 px-2 text-green-600">-₹1,200</td>
+                                        <td class="py-2 px-2 text-gray-900">₹10,800</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Negotiation Recommendations -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">AI Recommendations</h4>
+                        <div class="space-y-2">
+                            <div class="p-3 bg-green-50 rounded-lg">
+                                <div class="text-sm font-medium text-green-900 mb-1">Cast Iron Submersible Pumps</div>
+                                <div class="text-xs text-green-700">Maintain current pricing - 6% competitive advantage</div>
+                            </div>
+                            <div class="p-3 bg-green-50 rounded-lg">
+                                <div class="text-sm font-medium text-green-900 mb-1">Centrifugal Monoblock Pumpsets (MDH)</div>
+                                <div class="text-xs text-green-700">Maintain current pricing - 3.5% competitive advantage</div>
+                            </div>
+                            <div class="p-3 bg-blue-50 rounded-lg">
+                                <div class="text-sm font-medium text-blue-900 mb-1">Chemical Thermoplastic Centrifugal (LAC)</div>
+                                <div class="text-xs text-blue-700">Consider 3% discount to match competitor pricing</div>
+                            </div>
+                            <div class="p-3 bg-green-50 rounded-lg">
+                                <div class="text-sm font-medium text-green-900 mb-1">Drum Pumps (LDP Series)</div>
+                                <div class="text-xs text-green-700">Maintain current pricing - 10% competitive advantage</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!--     & Rejection Analysis -->
+                <div class="bg-white rounded-lg border border-gray-200 p-4">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">Product Performance</h3>
+                    
+                    <!-- Rejection Rate Table -->
+                    <div class="mb-6">
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">Rejection Analysis</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Product</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Ordered</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Rejected</th>
+                                        <th class="text-left py-2 px-2 font-medium text-gray-700">Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-2 px-2 text-gray-900">Cast Iron Submersible Pumps</td>
+                                        <td class="py-2 px-2 text-gray-900">150 units</td>
+                                        <td class="py-2 px-2 text-gray-900">12 units</td>
+                                        <td class="py-2 px-2 text-green-600 font-medium">8%</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-2 px-2 text-gray-900">Centrifugal Monoblock Pumpsets (MDH)</td>
+                                        <td class="py-2 px-2 text-gray-900">200 units</td>
+                                        <td class="py-2 px-2 text-gray-900">8 units</td>
+                                        <td class="py-2 px-2 text-green-600 font-medium">4%</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-2 px-2 text-gray-900">Chemical Thermoplastic Centrifugal (LAC)</td>
+                                        <td class="py-2 px-2 text-gray-900">25 units</td>
+                                        <td class="py-2 px-2 text-gray-900">5 units</td>
+                                        <td class="py-2 px-2 text-red-600 font-medium">20%</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-2 text-gray-900">Drum Pumps (LDP Series)</td>
+                                        <td class="py-2 px-2 text-gray-900">80 units</td>
+                                        <td class="py-2 px-2 text-gray-900">4 units</td>
+                                        <td class="py-2 px-2 text-green-600 font-medium">5%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Rejection Reasons -->
+                    <div class="mb-4">
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">Rejection Reasons</h4>
+                        <div class="relative h-32">
+                            <canvas id="rejectionReasonsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Risk Alerts -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-700 mb-3">Risk Alerts</h4>
+                        <div class="space-y-2">
+                            <div class="p-3 bg-red-50 border-l-4 border-red-400 rounded">
+                                <div class="text-sm font-medium text-red-900">Chemical Thermoplastic Centrifugal (LAC)</div>
+                                <div class="text-xs text-red-700">Rejection rate increased by 12% this month - corrosion issues</div>
+                            </div>
+                            <div class="p-3 bg-yellow-50 border-l-4 border-yellow-400 rounded">
+                                <div class="text-sm font-medium text-yellow-900">Cast Iron Submersible Pumps</div>
+                                <div class="text-xs text-yellow-700">Quality complaints up 8% - investigate manufacturing process</div>
+                            </div>
+                            <div class="p-3 bg-green-50 border-l-4 border-green-400 rounded">
+                                <div class="text-sm font-medium text-green-900">Drum Pumps (LDP Series)</div>
+                                <div class="text-xs text-green-700">Rejection rate improved by 3% - excellent performance</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Transcript Backdrop -->
+    <div id="transcriptBackdrop" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40" onclick="closeTranscriptSidebar()"></div>
+
+    <!-- AI Recommendations Backdrop -->
+    <div id="aiRecommendationsBackdrop" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40" onclick="closeAIRecommendations()"></div>
+
+    <!-- Next Meeting Actions Backdrop -->
+    <div id="nextMeetingActionsBackdrop" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40" onclick="closeNextMeetingActions()"></div>
+
+    <!-- Next Meeting Action Items Sidebar -->
+    <div id="nextMeetingActionsSidebar" class="fixed top-0 right-0 h-full w-full max-w-4xl bg-white shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out z-50 border-l border-gray-200">
+        <div class="flex flex-col h-full">
+            <!-- Header -->
+            <div class="relative p-4 border-b border-gray-200 bg-purple-400 text-white">
+                <div class="absolute inset-0 bg-black bg-opacity-10"></div>
+                <div class="relative flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                            <i class="fa-solid fa-calendar-check text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold">Next Meeting Action Items</h3>
+                            <p class="text-purple-100 text-sm">Strategic questions and action points for Amrutdhara Drillwell</p>
+                        </div>
+                    </div>
+                    <button onclick="closeNextMeetingActions()" class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center hover:bg-white hover:bg-opacity-30 transition-all duration-200">
+                        <i class="fa-solid fa-times text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Next Meeting Actions Content -->
+            <div class="flex-1 overflow-y-auto p-4 transcript-scrollbar">
+                <div class="max-w-4xl mx-auto space-y-4">
+                    <!-- Key Questions to Ask -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-900 mb-3">Key Questions to Ask Dealer</h3>
+                        <div class="space-y-3">
+                            <div class="bg-white rounded-lg p-3 border border-gray-300 shadow-sm hover:border-purple-300 transition-colors">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <span class="text-white text-xs font-bold">1</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-700">What are the biggest challenges you're facing with your current pump suppliers in terms of pricing, delivery, or after-sales support?</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-purple-200 shadow-sm">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <span class="text-white text-xs font-bold">2</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-700">What's your monthly requirement for Cast Iron Submersible Pumps, and how does this vary seasonally?</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-purple-200 shadow-sm">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <span class="text-white text-xs font-bold">3</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-700">Who else in your organization needs to be involved in the decision-making process for pump purchases?</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-purple-200 shadow-sm">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <span class="text-white text-xs font-bold">4</span>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-gray-700">What's your budget allocation for pump procurement this quarter, and how flexible is it?</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-purple-200 shadow-sm">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <span class="text-white text-xs font-bold">5</span>
+                                    </div>
+                                    <div>
+                                            <p class="text-sm text-gray-700">Are there any specific technical specifications or certifications required for your applications?</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                     <!-- Meeting Preparation Checklist -->
+                     <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-lg">
+                        <h3 class="text-lg font-bold text-gray-900 mb-3">Meeting Preparation Checklist</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-medium text-gray-900 mb-2">Documents to Bring</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Detailed product catalogs</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Pricing proposal sheets</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Warranty documentation</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Technical specifications</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h4 class="font-medium text-gray-900 mb-2">Pre-Meeting Tasks</h4>
+                                <div class="space-y-2">
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Review previous meeting notes</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Prepare competitor analysis</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Update pricing information</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <input type="checkbox" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700">Prepare demo equipment</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sales Strategy Action Points -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-lg">
+                        <h3 class="text-lg font-bold text-gray-900 mb-3">Sales Strategy Action Points</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-3">
+                                <div class="p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
+                                    <h4 class="font-medium text-blue-900 mb-1">Immediate Actions (This Week)</h4>
+                                    <ul class="text-sm text-blue-800 space-y-1">
+                                        <li>• Prepare detailed proposal for Cast Iron Submersible Pumps</li>
+                                        <li>• Schedule technical demonstration for Drum Pumps (LDP Series)</li>
+                                        <li>• Research competitor pricing for Chemical Pumps</li>
+                                        <li>• Prepare warranty and service comparison document</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <div class="p-3 bg-purple-50 rounded-lg border-l-4 border-purple-400">
+                                    <h4 class="font-medium text-purple-900 mb-1">Competitive Advantages to Highlight</h4>
+                                    <ul class="text-sm text-purple-800 space-y-1">
+                                        <li>• 3-year warranty vs industry standard 1 year</li>
+                                        <li>• 24/7 technical support availability</li>
+                                        <li>• Energy efficiency certifications</li>
+                                        <li>• Quick delivery (7-10 days)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Recommendations Sidebar -->
+    <div id="aiRecommendationsSidebar" class="fixed top-0 right-0 h-full w-full max-w-4xl bg-gradient-to-br from-white to-gray-50 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out z-50">
+        <div class="flex flex-col h-full">
+            <!-- Header -->
+            <div class="relative p-4 border-b border-gray-200 bg-primary-500 text-white">
+                <div class="absolute inset-0 bg-black bg-opacity-10"></div>
+                <div class="relative flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                            <i class="fa-solid fa-robot text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold">AI Sales Strategy Recommendations</h3>
+                            <p class="text-primary-100 text-sm">Powered by advanced analytics and market intelligence</p>
+                        </div>
+                    </div>
+                    <button onclick="closeAIRecommendations()" class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center hover:bg-white hover:bg-opacity-30 transition-all duration-200">
+                        <i class="fa-solid fa-times text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- AI Recommendations Content -->
+            <div class="flex-1 overflow-y-auto p-4 transcript-scrollbar">
+                <div class="max-w-4xl mx-auto space-y-4">
+                    <!-- AI Recommendations -->
+                    <div class="bg-primary-50 rounded-lg p-4">
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Strategic Recommendations</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-white rounded-lg p-4 border border-primary-200 shadow-lg">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i class="fa-solid fa-rocket text-primary-600"></i>
+                                    <span class="font-medium text-gray-900">Primary Target</span>
+                                </div>
+                                <p class="text-sm text-gray-700">Focus on Cast Iron Submersible Pumps first - highest volume (15 units/month) and 6% price advantage. Emphasize 3-year warranty and energy efficiency.</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 border border-blue-200 shadow-lg">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i class="fa-solid fa-chart-line text-blue-600"></i>
+                                    <span class="font-medium text-gray-900">Growth Opportunity</span>
+                                </div>
+                                <p class="text-sm text-gray-700">Drum Pumps (LDP Series) show excellent potential with 10% price advantage. Highlight versatile applications and easy maintenance.</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 border border-yellow-200 shadow-lg">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i class="fa-solid fa-handshake text-yellow-600"></i>
+                                    <span class="font-medium text-gray-900">Technical Support</span>
+                                </div>
+                                <p class="text-sm text-gray-700">For Chemical Pumps (LAC Series), focus on technical expertise, corrosion resistance, and after-sales service rather than price competition.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Market Intelligence -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-lg">
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Market Intelligence Summary</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-medium text-gray-900 mb-3">Competitive Analysis</h4>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Kirloskar Submersible</span>
+                                        <span class="text-sm font-medium text-red-600">₹25,000/unit</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Crompton Monoblock</span>
+                                        <span class="text-sm font-medium text-red-600">₹8,500/unit</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Grundfos Chemical Pump</span>
+                                        <span class="text-sm font-medium text-red-600">₹45,000/unit</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Alfa Laval Drum Pump</span>
+                                        <span class="text-sm font-medium text-red-600">₹12,000/unit</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="font-medium text-gray-900 mb-3">Lubi Advantages</h4>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Cast Iron Submersible Pumps</span>
+                                        <span class="text-sm font-medium text-green-600">₹23,500/unit</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Centrifugal Monoblock Pumpsets (MDH)</span>
+                                        <span class="text-sm font-medium text-green-600">₹8,200/unit</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Chemical Thermoplastic Centrifugal (LAC)</span>
+                                        <span class="text-sm font-medium text-red-600">₹47,500/unit</span>
+                                    </div>
+                                    <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                        <span class="text-sm text-gray-700">Drum Pumps (LDP Series)</span>
+                                        <span class="text-sm font-medium text-green-600">₹10,800/unit</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Items -->
+                    <div class="bg-white rounded-lg border border-gray-200 p-4 shadow-lg">
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Recommended Action Items</h3>
+                        <div class="space-y-2">
+                            <div class="flex items-start gap-3 p-2 bg-blue-50 rounded-lg">
+                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-1 text-white text-sm font-bold"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-700">Present Cast Iron Submersible Pumps proposal with 6% price advantage and 3-year warranty terms.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 p-2 bg-green-50 rounded-lg">
+                                <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-2 text-white text-sm font-bold"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-700">Schedule technical demonstration for Drum Pumps (LDP Series) highlighting 10% cost savings.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 p-2 bg-yellow-50 rounded-lg">
+                                <div class="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-3 text-white text-sm font-bold"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-700">Develop technical partnership for Chemical Pumps focusing on expertise and service quality.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transcript Sidebar -->
+    <div id="transcriptSidebar" class="fixed top-0 right-0 h-full w-full max-w-4xl bg-gradient-to-br from-white to-gray-50 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out z-50">
+        <div class="flex flex-col h-full">
+            <!-- Header -->
+            <div class="relative p-4 border-b border-gray-200 bg-primary-500 text-white">
+                <div class="absolute inset-0 bg-black bg-opacity-10"></div>
+                <div class="relative flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                            <i class="fa-solid fa-file-text text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold">Transcript</h3>
+                            <p class="text-primary-100 text-sm" id="transcriptVisitInfo">Visit Details</p>
+                        </div>
+                    </div>
+                    <button onclick="closeTranscriptSidebar()" class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center hover:bg-white hover:bg-opacity-30 transition-all duration-200">
+                        <i class="fa-solid fa-times text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Transcript Content -->
+            <div class="flex-1 overflow-y-auto p-8 transcript-scrollbar">
+                <div id="transcriptContent" class="max-w-4xl mx-auto space-y-2">
+                    <!-- Transcript content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visit Detail Modal -->
+    <div id="visitModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                    <h3 class="text-xl font-bold text-gray-900">Visit Details</h3>
+                    <button onclick="closeVisitModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa-solid fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div id="visitModalContent" class="p-6">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample visit data
+        const visitData = [
+            {
+                id: 1,
+                date: '2025-08-12',
+                time: '14:30',
+                salesperson: 'Rajesh Kumar',
+                summary: 'Discussed new pump pricing and delivery schedule. Dealer concerned about competitor offers.',
+                sentiment: 'neutral',
+                sentimentScore: 0.2,
+                topComplaint: 'Price',
+                competitors: ['Kirloskar', 'Crompton'],
+                nextGoal: 'Follow up on pricing proposal',
+                actionStatus: 'pending',
+                transcript: [
+                    {
+                        time: '14:30:35',
+                        section: '',
+                        message: 'Presented our Cast Iron Submersible Pumps, highlighting the 6% cost advantage over their current Kirloskar pumps. Mr. Patel showed interest but was cautious about the initial investment.'
+                    },
+                    {
+                        time: '14:31:25',
+                        section: '',
+                        message: 'Emphasized our 3-year warranty and 24/7 technical support. Mr. Patel was impressed with the warranty terms but expressed concerns about the upfront cost.'
+                    },
+                    {
+                        time: '14:32:15',
+                        section: '',
+                        message: 'Mr. Patel asked about bulk discounts. I offered an additional 2% discount for orders of 10+ units, which seemed to address his cost concerns.'
+                    },
+                    {
+                        time: '14:33:15',
+                        section: '',
+                        message: 'Discussed delivery timelines - 7-10 days for standard orders with express options available. Mr. Patel was satisfied with the delivery terms.'
+                    },
+                    {
+                        time: '14:34:15',
+                        section: '',
+                        message: 'Mr. Patel requested a detailed proposal by tomorrow. He needs to discuss with his team before making a decision. Promised to include pricing, warranty details, and delivery options.'
+                    }
+                ],
+                products: ['Cast Iron Submersible Pumps', 'Centrifugal Monoblock Pumpsets (MDH Series)'],
+                pricing: { 'Cast Iron Submersible Pumps': 23500, 'Centrifugal Monoblock Pumpsets (MDH Series)': 8200 },
+                complaints: ['High pricing', 'Delivery concerns'],
+                checkinQuestions: [
+                    'When you highlighted the 6% cost advantage, did Mr. Patel compare any specific technical specifications with Kirloskar pumps?',
+                    'How did you calculate the 2% bulk discount—was it applied on top of the 6% cost advantage or separately?',
+                    'Did you clarify what the 3-year warranty covers (parts, labor, service visits)?',
+                    'What additional reassurance did you provide to address his concern about the upfront cost despite the warranty and 24/7 support?',
+                    'What exact details will you include in the proposal besides pricing, warranty, and delivery—will you also include ROI calculations or competitor comparisons?',
+                ]
+            },
+            {
+                id: 2,
+                date: '2025-08-10',
+                time: '11:15',
+                salesperson: 'Rajesh Kumar',
+                summary: 'Successful order placement. Dealer satisfied with quality and service.',
+                sentiment: 'positive',
+                sentimentScore: 0.8,
+                topComplaint: '',
+                competitors: [],
+                nextGoal: 'Maintain relationship',
+                actionStatus: 'completed',
+                transcript: [
+                    {
+                        time: '11:15:10',
+                        section: 'Follow-up Meeting',
+                        message: 'Met with Mr. Patel for a follow-up on our previous Drum Pumps discussion. He had reviewed the proposal and was very positive about the pricing.'
+                    },
+                    {
+                        time: '11:15:40',
+                        section: 'Product Comparison',
+                        message: 'Highlighted the 10% price advantage of our LDP Series over their current Alfa Laval pumps. Mr. Patel was particularly impressed with the versatile applications.'
+                    },
+                    {
+                        time: '11:16:15',
+                        section: 'Technical Discussion',
+                        message: 'Explained the multi-chemical compatibility of LDP Series - suitable for acids, alkalis, and solvents. Mr. Patel appreciated the flexibility for their various applications.'
+                    },
+                    {
+                        time: '11:16:45',
+                        section: 'Order Confirmation',
+                        message: 'Mr. Patel decided to proceed with an order of 8 units. He was satisfied with the 5-day delivery timeline. Processed the order immediately.'
+                    }
+                ],
+                products: ['Drum Pumps (LDP Series)', 'Centrifugal Monoblock Pumpsets (MDH Series)'],
+                pricing: { 'Drum Pumps (LDP Series)': 10800, 'Centrifugal Monoblock Pumpsets (MDH Series)': 8200 },
+                complaints: [],
+                checkinQuestions: [
+                    'What specific aspects of the proposal did he find most attractive—pricing, product features, or delivery terms?',
+                    'How did Mr. Patel react when you highlighted the 10% price advantage over Alfa Laval pumps—did he compare technical specifications?',
+                    'When discussing the multi-chemical compatibility, did he mention which specific chemicals or applications are most important for his operations?',
+                    'Why did Mr. Patel choose to order 8 units - was it based on current demand, budget, or a trial batch?'
+                ]
+            },
+            {
+                id: 3,
+                date: '2025-08-05',
+                time: '16:45',
+                salesperson: 'Rajesh Kumar',
+                summary: 'Quality issues discussed. Dealer reported defects in recent batch.',
+                sentiment: 'negative',
+                sentimentScore: -0.6,
+                topComplaint: 'Quality',
+                competitors: ['Kirloskar'],
+                nextGoal: 'Quality investigation',
+                actionStatus: 'completed',
+                transcript: [
+                    {
+                        time: '16:45:10',
+                        section: 'Issue Identification',
+                        message: 'Mr. Patel raised a serious concern about the Chemical Pumps (LAC Series) received last month. He reported corrosion issues in two units within 3 weeks of installation.'
+                    },
+                    {
+                        time: '16:45:40',
+                        section: 'Problem Analysis',
+                        message: 'Investigated the issue - the pumps were handling sulfuric acid solutions and the seals started leaking. This indicated a compatibility problem with the specific chemical application.'
+                    },
+                    {
+                        time: '16:46:30',
+                        section: 'Immediate Response',
+                        message: 'Immediately arranged for our technical team to inspect and replace the affected units. Mr. Patel appreciated the quick response and professional handling.'
+                    },
+                    {
+                        time: '16:47:15',
+                        section: 'Solution Implementation',
+                        message: 'Provided upgraded seals specifically designed for sulfuric acid applications. This addressed the root cause and prevented future issues.'
+                    }
+                ],
+                products: ['Chemical Thermoplastic Centrifugal Pumps (LAC Series)'],
+                pricing: { 'Chemical Thermoplastic Centrifugal Pumps (LAC Series)': 47500 },
+                complaints: ['Corrosion issues', 'Seal failures'],
+                checkinQuestions: [
+                    'Were these the only two units affected, or could there be similar risks with other customers using the LAC Series?',
+                    'Did you check if the operating instructions or chemical compatibility guidelines were shared with Mr. Patel before installation?',
+                    'How did you confirm that the root cause was the seal compatibility with sulfuric acid?',
+                    'What steps have we taken to ensure such compatibility issues do not occur with other clients?'
+                ]
+            }
+        ];
+
+        // Initialize charts
+        function initializeCharts() {
+            // Market Share Chart
+            const marketShareCtx = document.getElementById('marketShareChart').getContext('2d');
+            new Chart(marketShareCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Lubi', 'Competitors'],
+                    datasets: [{
+                        data: [68, 32],
+                        backgroundColor: ['#008dd2', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+
+            // Feedback Trend Chart
+            const feedbackCtx = document.getElementById('feedbackTrendChart').getContext('2d');
+            new Chart(feedbackCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Visit 1', 'Visit 2', 'Visit 3', 'Visit 4', 'Visit 5', 'Visit 6'],
+                    datasets: [
+                        {
+                            label: 'Price Feedback',
+                            data: [65, 70, 60, 55, 50, 45],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Quality Feedback',
+                            data: [85, 80, 75, 80, 85, 90],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Service Feedback',
+                            data: [75, 80, 85, 80, 75, 80],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, padding: 15 }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { callback: value => value + '%' }
+                        }
+                    }
+                }
+            });
+
+            // Rejection Reasons Chart
+            const rejectionCtx = document.getElementById('rejectionReasonsChart').getContext('2d');
+            new Chart(rejectionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Price', 'Quality', 'Service', 'Competitor'],
+                    datasets: [{
+                        data: [45, 25, 20, 10],
+                        backgroundColor: ['#ef4444', '#10b981', '#3b82f6', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 15 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Global variable to store filtered data
+        let filteredVisitData = [];
+
+        // Apply filters to visit data
+        function applyFilters() {
+            const filterType = document.getElementById('visitFilter').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            
+            // Start with all data
+            filteredVisitData = [...visitData];
+            
+            // Apply date range filter if dates are selected
+            if (startDate && endDate) {
+                filteredVisitData = filteredVisitData.filter(visit => {
+                    const visitDate = new Date(visit.date);
+                    const start = new Date(startDate);
+                    const end = new Date(endDate);
+                    return visitDate >= start && visitDate <= end;
+                });
+            }
+            
+            // Apply filter type
+            switch (filterType) {
+                case 'this-month':
+                    const now = new Date();
+                    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+                    filteredVisitData = filteredVisitData.filter(visit => {
+                        const visitDate = new Date(visit.date);
+                        return visitDate >= firstDayOfMonth;
+                    });
+                    break;
+                    
+                case 'last-30':
+                    const thirtyDaysAgo = new Date();
+                    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                    filteredVisitData = filteredVisitData.filter(visit => {
+                        const visitDate = new Date(visit.date);
+                        return visitDate >= thirtyDaysAgo;
+                    });
+                    break;
+                    
+                case 'last-7':
+                    const sevenDaysAgo = new Date();
+                    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+                    filteredVisitData = filteredVisitData.filter(visit => {
+                        const visitDate = new Date(visit.date);
+                        return visitDate >= sevenDaysAgo;
+                    });
+                    break;
+                    
+                case 'high-priority':
+                    filteredVisitData = filteredVisitData.filter(visit => 
+                        visit.sentiment === 'negative' || visit.actionStatus === 'pending'
+                    );
+                    break;
+                    
+                case 'all':
+                default:
+                    // No additional filtering needed
+                    break;
+            }
+            
+            // Repopulate table with filtered data
+            populateVisitTable();
+        }
+
+        // Clear date filter
+        function clearDateFilter() {
+            document.getElementById('startDate').value = '';
+            document.getElementById('endDate').value = '';
+            applyFilters();
+        }
+
+        // Populate visit table
+        function populateVisitTable() {
+            const tbody = document.getElementById('visitTableBody');
+            tbody.innerHTML = '';
+
+            // Use filtered data if available, otherwise use all data
+            const dataToShow = filteredVisitData.length > 0 ? filteredVisitData : visitData;
+
+            dataToShow.forEach(visit => {
+                const row = document.createElement('tr');
+                row.className = 'bg-blue-100 hover:bg-blue-200 border-blue-300 border-x border-y border-b-0';
+                row.onclick = (event) => {
+                    // Don't trigger row click if clicking on buttons
+                    if (event.target.closest('button')) {
+                        return;
+                    }
+                    expandVisitRow(visit.id);
+                };
+                
+                const sentimentClass = visit.sentiment === 'positive' ? 'sentiment-positive' : 
+                                     visit.sentiment === 'negative' ? 'sentiment-negative' : 'sentiment-neutral';
+                
+                const actionStatusClass = visit.actionStatus === 'pending' ? 'action-status-pending' : 
+                                        visit.actionStatus === 'completed' ? 'action-status-completed' : 'action-status-overdue';
+
+                row.innerHTML = `
+                    <td class="py-2 px-2">
+                        <div class="font-medium text-gray-900">${formatDate(visit.date)}</div>
+                        <div class="text-sm text-gray-500">${visit.time}</div>
+                    </td>
+                    <td class="py-2 px-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                                ${visit.salesperson.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <span class="text-sm text-gray-900">${visit.salesperson}</span>
+                        </div>
+                    </td>
+                    <td class="py-2 px-2">
+                        <div class="text-sm text-gray-900 max-w-xs">${visit.summary}</div>
+                    </td>
+                    <td class="py-2 px-2">
+                        <div class="flex items-center gap-2">
+                            <span class="${sentimentClass} font-medium capitalize">${visit.sentiment}</span>
+                            <span class="text-xs text-gray-500">(${(visit.sentimentScore * 100).toFixed(0)}%)</span>
+                        </div>
+                    </td>
+                    <td class="py-2 px-2">
+                        <span class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">${visit.topComplaint}</span>
+                    </td>
+                    <td class="py-2 px-2">
+                        <div class="flex flex-wrap gap-1">
+                            ${visit.competitors.map(comp => 
+                                `<span class="competitor-chip bg-yellow-100 text-yellow-700">${comp}</span>`
+                            ).join('')}
+                        </div>
+                    </td>
+                    <td class="py-2 px-2">
+                        <div class="text-sm text-gray-900 max-w-xs">${visit.nextGoal}</div>
+                    </td>
+                    <td class="py-2 px-2">
+                        <span class="${actionStatusClass} font-medium capitalize">${visit.actionStatus}</span>
+                    </td>
+                    <td class="py-4 px-2">
+                        <div class="flex items-center gap-2">
+                            <button onclick="event.stopPropagation(); viewTranscript(${visit.id})" class="p-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-110" title="View Transcript">
+                                <i class="fa-solid fa-file-text text-sm mr-2"></i> Transcript
+                            </button>
+                            <button onclick="event.stopPropagation(); expandVisitRow(${visit.id})" class="p-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-110" title="Expand/Collapse Details">
+                                <i class="fa-solid fa-chevron-down text-sm expand-icon"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                // Add expandable row
+                const expandableRow = document.createElement('tr');
+                expandableRow.className = 'expandable-row border-blue-300 border-1 border-x border-t-1';
+                expandableRow.id = `expandable-${visit.id}`;
+                expandableRow.innerHTML = `
+                    <td colspan="9" class="bg-gray-50 p-4">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                            <!-- Conversation Overview -->
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-comments text-blue-600"></i>
+                                    </div>
+                                    <h4 class="text-lg font-semibold text-gray-900">Conversation Overview</h4>
+                                </div>
+                                
+                                <div class="space-y-4">
+                                    <div class="bg-blue-50 rounded-lg p-2">
+                                        <h5 class="font-medium text-blue-900 mb-2">Summary</h5>
+                                        <p class="text-blue-800 text-sm leading-relaxed">${visit.summary}</p>
+                                    </div>
+                                    
+                                    <div>
+                                        <h5 class="font-medium text-gray-900 mb-2">Key Discussion Points</h5>
+                                        <div class="space-y-1">
+                                            ${visit.transcript.slice(0, 4).map((entry, index) => 
+                                                `<div class="flex items-start gap-2 p-2 bg-gray-100 rounded-lg">
+                                                    <div class="w-6 h-6 bg-blue-500 text-white text-xs rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">${index + 1}</div>
+                                                    <div class="text-sm text-gray-700">
+                                                        <!-- <span class="font-medium text-gray-900">${entry.section || 'Discussion'}:</span> -->
+                                                        <p class="mt-1">${entry.message.substring(0, 80)}${entry.message.length > 80 ? '...' : ''}</p>
+                                                    </div>
+                                                </div>`
+                                            ).join('')}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="text-center">
+                                        <button onclick="viewTranscript(${visit.id})" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all duration-200 hover:scale-105">
+                                            <i class="fa-solid fa-file-text"></i>
+                                            View Full Transcript
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- AI Insights -->
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-brain text-green-600"></i>
+                                    </div>
+                                    <h4 class="text-lg font-semibold text-gray-900">AI Insights</h4>
+                                </div>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <h5 class="font-medium text-gray-900 mb-2 flex items-center gap-2">
+                                            <i class="fa-solid fa-box text-green-600"></i>
+                                            Products Discussed
+                                        </h5>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${visit.products.map(product => 
+                                                `<span class="px-3 py-2 bg-green-100 text-green-800 rounded-lg text-sm font-medium border border-green-200">${product}</span>`
+                                            ).join('')}
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <h5 class="font-medium text-gray-900 mb-2 flex items-center gap-2">
+                                            <i class="fa-solid fa-indian-rupee-sign text-blue-600"></i>
+                                            Pricing Details
+                                        </h5>
+                                        <div class="space-y-2">
+                                            ${Object.entries(visit.pricing).map(([product, price]) => 
+                                                `<div class="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                                                    <span class="text-sm text-gray-700">${product}</span>
+                                                    <span class="font-semibold text-blue-900">₹${price.toLocaleString()}</span>
+                                                </div>`
+                                            ).join('')}
+                                        </div>
+                                    </div>
+                                    
+                                    ${visit.complaints.length > 0 ? `
+                                    <div>
+                                        <h5 class="font-medium text-gray-900 mb-2 flex items-center gap-2">
+                                            <i class="fa-solid fa-exclamation-triangle text-red-600"></i>
+                                            Issues Raised
+                                        </h5>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${visit.complaints.map(complaint => 
+                                                `<span class="px-3 py-2 bg-red-100 text-red-800 rounded-lg text-sm font-medium border border-red-200">${complaint}</span>`
+                                            ).join('')}
+                                        </div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            <!-- Manager Questions -->
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                                        <i class="fa-solid fa-user-tie text-orange-600"></i>
+                                    </div>
+                                    <h4 class="text-lg font-semibold text-gray-900">AI-Generated Post Check-in Questions</h4>
+                                    <button class="p-2 bg-orange-400 hover:bg-orange-600 text-white rounded-lg flex items-center justify-center">
+                                        Send to Sales Executive
+                                    </button>
+                                </div>
+                                
+                                <div class="space-y-2">
+                                    ${visit.checkinQuestions ? visit.checkinQuestions.map((question, index) => 
+                                        `<div class="bg-orange-50 border border-orange-200 rounded-lg p-2 hover:bg-orange-100 transition-colors duration-200">
+                                            <div class="flex items-start gap-2">
+                                                <div class="w-6 h-6 bg-orange-500 text-white text-xs rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">${index + 1}</div>
+                                                <div class="flex-1">
+                                                    <p class="text-sm text-orange-900 leading-relaxed">${question}</p>
+                                                </div>
+                                            </div>
+                                        </div>`
+                                    ).join('') : 
+                                    `<div class="text-center py-8">
+                                        <i class="fa-solid fa-inbox text-gray-400 text-2xl mb-2"></i>
+                                        <p class="text-gray-500 text-sm">No questions generated</p>
+                                    </div>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                `;
+
+                tbody.appendChild(row);
+                tbody.appendChild(expandableRow);
+            });
+            
+            // Auto-expand the first row by default
+            if (dataToShow.length > 0) {
+                const firstVisitId = dataToShow[0].id;
+                const firstExpandableRow = document.getElementById(`expandable-${firstVisitId}`);
+                const firstButton = document.querySelector(`button[onclick*="expandVisitRow(${firstVisitId})"]`);
+                
+                if (firstExpandableRow && firstButton) {
+                    firstExpandableRow.classList.add('expanded');
+                    const firstIcon = firstButton.querySelector('.expand-icon');
+                    if (firstIcon) {
+                        firstIcon.className = 'fa-solid fa-chevron-up text-sm expand-icon';
+                    }
+                }
+            }
+        }
+
+        // Expand/collapse visit row
+        function expandVisitRow(visitId) {
+            console.log('expandVisitRow called with visitId:', visitId);
+            
+            const expandableRow = document.getElementById(`expandable-${visitId}`);
+            console.log('expandableRow found:', expandableRow);
+            
+            if (!expandableRow) {
+                console.error('Expandable row not found for visitId:', visitId);
+                return;
+            }
+            
+            const isExpanded = expandableRow.classList.contains('expanded');
+            console.log('isExpanded:', isExpanded);
+            
+            // Get the clicked button to update its icon
+            const clickedButton = event.target.closest('button');
+            const clickedIcon = clickedButton ? clickedButton.querySelector('.expand-icon') : null;
+            
+            // Toggle current row
+            if (!isExpanded) {
+                console.log('Expanding row...');
+                
+                // Close all other rows first
+                document.querySelectorAll('.expandable-row').forEach(row => {
+                    row.classList.remove('expanded');
+                });
+                
+                // Reset all chevron icons to down
+                document.querySelectorAll('.expand-icon').forEach(icon => {
+                    icon.className = 'fa-solid fa-chevron-down text-sm expand-icon';
+                });
+                
+                // Expand current row
+                expandableRow.classList.add('expanded');
+                
+                // Update the clicked button's icon to up
+                if (clickedIcon) {
+                    clickedIcon.className = 'fa-solid fa-chevron-up text-sm expand-icon';
+                }
+            } else {
+                console.log('Collapsing row...');
+                
+                // Collapse current row
+                expandableRow.classList.remove('expanded');
+                
+                // Reset the clicked button's icon to down
+                if (clickedIcon) {
+                    clickedIcon.className = 'fa-solid fa-chevron-down text-sm expand-icon';
+                }
+            }
+            
+            console.log('Final expanded state:', expandableRow.classList.contains('expanded'));
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                month: 'short', 
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+
+        // View transcript in sidebar
+        function viewTranscript(visitId) {
+            const visit = visitData.find(v => v.id === visitId);
+            if (!visit) return;
+
+            // Update sidebar header
+            document.getElementById('transcriptVisitInfo').textContent = 
+                `${visit.date} at ${visit.time} - ${visit.salesperson}`;
+
+            // Populate transcript content
+            const transcriptContent = document.getElementById('transcriptContent');
+            transcriptContent.innerHTML = '';
+
+            visit.transcript.forEach((entry, index) => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'mb-2';
+                
+                messageDiv.innerHTML = `
+                    <div class="group relative">
+                        <div class="absolute -inset-1 rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
+                        <div class="relative bg-white rounded-2xl p-2 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100">
+                            <div class="flex items-start gap-4">
+                                <div class="w-7 h-7 bg-gradient-to-br from-primary-500 to-blue-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-comment text-white text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-gray-700 leading-relaxed text-base">${entry.message}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                transcriptContent.appendChild(messageDiv);
+            });
+
+            // Show backdrop and sidebar
+            document.getElementById('transcriptBackdrop').classList.remove('hidden');
+            document.getElementById('transcriptSidebar').classList.remove('translate-x-full');
+        }
+
+        // Close transcript sidebar
+        function closeTranscriptSidebar() {
+            document.getElementById('transcriptBackdrop').classList.add('hidden');
+            document.getElementById('transcriptSidebar').classList.add('translate-x-full');
+        }
+
+        // Open AI recommendations sidebar
+        function openAIRecommendations() {
+            document.getElementById('aiRecommendationsBackdrop').classList.remove('hidden');
+            document.getElementById('aiRecommendationsSidebar').classList.remove('translate-x-full');
+        }
+
+        // Close AI recommendations sidebar
+        function closeAIRecommendations() {
+            document.getElementById('aiRecommendationsBackdrop').classList.add('hidden');
+            document.getElementById('aiRecommendationsSidebar').classList.add('translate-x-full');
+        }
+
+        // Open Next Meeting Actions sidebar
+        function openNextMeetingActions() {
+            document.getElementById('nextMeetingActionsBackdrop').classList.remove('hidden');
+            document.getElementById('nextMeetingActionsSidebar').classList.remove('translate-x-full');
+        }
+
+        // Close Next Meeting Actions sidebar
+        function closeNextMeetingActions() {
+            document.getElementById('nextMeetingActionsBackdrop').classList.add('hidden');
+            document.getElementById('nextMeetingActionsSidebar').classList.add('translate-x-full');
+        }
+
+        // Download transcript
+        function downloadTranscript() {
+            const visitInfo = document.getElementById('transcriptVisitInfo').textContent;
+            const transcriptContent = document.getElementById('transcriptContent');
+            
+            let transcriptText = `Visit Transcript - ${visitInfo}\n\n`;
+            
+            transcriptContent.querySelectorAll('.bg-white.rounded-lg').forEach(message => {
+                const text = message.querySelector('p').textContent;
+                transcriptText += `${text}\n\n`;
+            });
+            
+            const blob = new Blob([transcriptText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `transcript-${visitInfo.replace(/[^a-zA-Z0-9]/g, '-')}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Share transcript
+        function shareTranscript() {
+            const visitInfo = document.getElementById('transcriptVisitInfo').textContent;
+            const transcriptContent = document.getElementById('transcriptContent');
+            
+            let transcriptText = `Visit Transcript - ${visitInfo}\n\n`;
+            
+            transcriptContent.querySelectorAll('.bg-white.rounded-lg').forEach(message => {
+                const text = message.querySelector('p').textContent;
+                transcriptText += `${text}\n\n`;
+            });
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Visit Transcript',
+                    text: transcriptText,
+                    url: window.location.href
+                });
+            } else {
+                // Fallback: copy to clipboard
+                navigator.clipboard.writeText(transcriptText).then(() => {
+                    alert('Transcript copied to clipboard!');
+                });
+            }
+        }
+
+        // Close visit modal
+        function closeVisitModal() {
+            document.getElementById('visitModal').classList.add('hidden');
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            
+            // Set default date range (last 30 days)
+            const today = new Date();
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(today.getDate() - 30);
+            
+            document.getElementById('startDate').value = thirtyDaysAgo.toISOString().split('T')[0];
+            document.getElementById('endDate').value = today.toISOString().split('T')[0];
+            
+            // Initialize with last 30 days filter
+            document.getElementById('visitFilter').value = 'last-30';
+            
+            populateVisitTable();
+        });
+
+        // Add keyboard support for closing sidebars
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                const transcriptSidebar = document.getElementById('transcriptSidebar');
+                const aiSidebar = document.getElementById('aiRecommendationsSidebar');
+                const nextMeetingSidebar = document.getElementById('nextMeetingActionsSidebar');
+                
+                if (!transcriptSidebar.classList.contains('translate-x-full')) {
+                    closeTranscriptSidebar();
+                } else if (!aiSidebar.classList.contains('translate-x-full')) {
+                    closeAIRecommendations();
+                } else if (!nextMeetingSidebar.classList.contains('translate-x-full')) {
+                    closeNextMeetingActions();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
